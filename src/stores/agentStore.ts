@@ -4,7 +4,6 @@ import type { AgentPhase } from "@/lib/agent-phase.ts";
 import { detectPhaseFromOutput } from "@/lib/agent-phase.ts";
 import { DEFAULTS } from "@/lib/constants/defaults.ts";
 import { GIT_STATS_POLL_INTERVAL_MS, OUTPUT_THROTTLE_MS } from "@/lib/constants/ui.ts";
-import { clearShutdownHandler, setShutdownHandler } from "@/lib/daemon.ts";
 import { getErrorMessage } from "@/lib/errors.ts";
 import type { GitDiffStats } from "@/lib/git-stats.ts";
 import { getGitStatusStats } from "@/lib/git-stats.ts";
@@ -92,18 +91,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   },
 
   start: async (specificTask?: string | null) => {
-    setShutdownHandler({
-      onShutdown: () => {
-        AgentProcessManager.setAborted(true);
-        const currentProcess = AgentProcessManager.getProcess();
-
-        if (currentProcess) {
-          currentProcess.kill();
-          AgentProcessManager.setProcess(null);
-        }
-      },
-    });
-
     set({
       ...INITIAL_STATE,
       isStreaming: true,
@@ -188,7 +175,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
       clearInterval(gitStatsInterval);
       getAgentStoreDependencies().setPhase("idle");
       AgentProcessManager.setProcess(null);
-      clearShutdownHandler();
     }
   },
 

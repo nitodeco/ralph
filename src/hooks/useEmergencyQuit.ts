@@ -39,7 +39,7 @@ export function useEmergencyQuit(onQuit: () => void): void {
       return;
     }
 
-    if (key.ctrl && input === "c") {
+    if ((key.ctrl && input === "c") || input.includes("\x03")) {
       maybeEscapePressedAtMsRef.current = null;
       onQuit();
       return;
