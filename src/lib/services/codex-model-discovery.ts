@@ -1,3 +1,4 @@
+import { ownedChildren } from "@/lib/application-lifecycle.ts";
 import packageJson from "../../../package.json";
 
 const CODEX_APP_SERVER_TIMEOUT_MS = 8_000;
@@ -132,6 +133,7 @@ function createCodexAppServerSession(): CodexAppServerSession {
     stdout: "pipe",
     stderr: "pipe",
   });
+  ownedChildren.track(appServerProcess);
   const executionState: CodexAppServerExecutionState = {
     bufferedOutput: "",
     isClosed: false,

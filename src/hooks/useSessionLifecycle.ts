@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { getOrchestrator } from "@/lib/services/index.ts";
 import { checkForUpdateOnStartup } from "@/lib/update.ts";
 import { setupIterationCallbacks, useAppStore } from "@/stores/index.ts";
 import type { ActiveView, AppState, Session, SetManualTaskResult } from "@/types.ts";
@@ -127,11 +126,4 @@ export function useSessionLifecycle(
       handleFatalError(agentError);
     }
   }, [agentError, appState, handleFatalError]);
-
-  useEffect(
-    () => () => {
-      getOrchestrator().cleanup();
-    },
-    [],
-  );
 }

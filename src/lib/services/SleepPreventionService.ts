@@ -20,18 +20,20 @@ function startCaffeinate(): void {
   }
 
   try {
-    caffeinateProcess = spawn("caffeinate", ["-i", "-w", String(process.pid)], {
+    const child = spawn("caffeinate", ["-i", "-w", String(process.pid)], {
       detached: false,
       stdio: "ignore",
     });
 
-    caffeinateProcess.on("error", () => {
-      caffeinateProcess = null;
-    });
+    caffeinateProcess = child;
 
-    caffeinateProcess.on("exit", () => {
-      caffeinateProcess = null;
-    });
+    for (const event of ["error", "exit"]) {
+      child.once(event, () => {
+        if (caffeinateProcess === child) {
+          caffeinateProcess = null;
+        }
+      });
+    }
   } catch {
     caffeinateProcess = null;
   }

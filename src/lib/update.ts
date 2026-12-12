@@ -296,7 +296,7 @@ export function getRestartArguments(args: string[]): string[] {
   return args.toSpliced(commandIndex, 1);
 }
 
-export function restartApplication(binaryPath: string): never {
+export function restartApplication(binaryPath: string): number {
   const args = getRestartArguments(process.argv.slice(2));
 
   if (process.execve) {
@@ -309,5 +309,5 @@ export function restartApplication(binaryPath: string): never {
     console.error(`Could not restart Ralph: ${result.error.message}`);
   }
 
-  process.exit(result.status ?? 1);
+  return result.status ?? 1;
 }

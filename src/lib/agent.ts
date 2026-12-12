@@ -1,3 +1,4 @@
+import { ownedChildren } from "@/lib/application-lifecycle.ts";
 import { setTimeout as wait } from "node:timers/promises";
 import { OutputBuffer } from "./output-buffer.ts";
 import { DEFAULT_MAX_OUTPUT_BUFFER_BYTES } from "./services/config/constants.ts";
@@ -53,6 +54,7 @@ export function runAgentWithPrompt({
     stdin: null,
     stdout: "pipe",
   });
+  ownedChildren.track(agentProcess);
 
   const clearForceKillTimeout = () => {
     if (forceKillTimeout !== null) {
@@ -420,6 +422,7 @@ export class AgentRunner {
       stdin: null,
       stdout: "pipe",
     });
+    ownedChildren.track(agentProcess);
 
     AgentProcessManager.setProcess(agentProcess);
 
