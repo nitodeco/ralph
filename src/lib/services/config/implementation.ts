@@ -9,7 +9,7 @@ import {
   getProjectConfigPath,
 } from "../../paths.ts";
 import { AGENT_COMMANDS, CONFIG_DEFAULTS, DEFAULT_CONFIG } from "./constants.ts";
-import type { AgentType, ConfigService, ConfigValidationResult, RalphConfig } from "./types.ts";
+import type { AgentType, ConfigService, RalphConfig } from "./types.ts";
 import { isPartialRalphConfig } from "./validation.ts";
 
 function getResolvedLogFilePath(maybeLogFilePath: string | undefined): string | undefined {
@@ -76,22 +76,25 @@ export function getProjectSettings(
   });
 }
 
-function appendModelArgumentToCommand(agentType: AgentType, model: string | undefined): string[] {
-  const baseCommand = [...AGENT_COMMANDS[agentType]];
-
-  if (!model) {
-    return baseCommand;
-  }
-
-  if (agentType === "cursor" || agentType === "claude" || agentType === "codex") {
-    return [...baseCommand, "--model", model];
-  }
-
-  return baseCommand;
+export function getAgentCommand(agentType: AgentType, model?: string): string[] {
+  return model ? [...AGENT_COMMANDS[agentType], "--model", model] : [...AGENT_COMMANDS[agentType]];
 }
 
-export function getAgentCommand(agentType: AgentType, model?: string): string[] {
-  return appendModelArgumentToCommand(agentType, model);
+function readConfig<Result>(
+  path: string,
+  transform: (config: Partial<RalphConfig>) => Result,
+): Result | null {
+  if (!existsSync(path)) {
+    return null;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+
+    return isPartialRalphConfig(parsed) ? transform(parsed) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getGlobalConfigPath(): string {
@@ -99,83 +102,17 @@ export function getGlobalConfigPath(): string {
 }
 
 export function createConfigService(): ConfigService {
-  let cachedConfig: RalphConfig | null = null;
-  let cachedGlobalConfig: RalphConfig | null = null;
+  const cache: { global?: RalphConfig; effective?: RalphConfig } = {};
 
-  function loadGlobalConfig(): RalphConfig {
-    if (cachedGlobalConfig !== null) {
-      return cachedGlobalConfig;
-    }
-
-    if (!existsSync(GLOBAL_CONFIG_PATH)) {
-      cachedGlobalConfig = applyDefaults(DEFAULT_CONFIG);
-
-      return cachedGlobalConfig;
-    }
-
-    try {
-      const content = readFileSync(GLOBAL_CONFIG_PATH, "utf8");
-      const parsed: unknown = JSON.parse(content);
-
-      if (!isPartialRalphConfig(parsed)) {
-        cachedGlobalConfig = applyDefaults(DEFAULT_CONFIG);
-
-        return cachedGlobalConfig;
-      }
-
-      cachedGlobalConfig = applyDefaults({ ...DEFAULT_CONFIG, ...parsed });
-
-      return cachedGlobalConfig;
-    } catch {
-      cachedGlobalConfig = applyDefaults(DEFAULT_CONFIG);
-
-      return cachedGlobalConfig;
-    }
-  }
-
-  function loadConfig(): RalphConfig {
-    const globalConfig = loadGlobalConfig();
-    const projectConfigPath = getProjectConfigPath();
-
-    if (!existsSync(projectConfigPath)) {
-      cachedConfig = globalConfig;
-
-      return globalConfig;
-    }
-
-    try {
-      const projectContent = readFileSync(projectConfigPath, "utf8");
-      const parsed: unknown = JSON.parse(projectContent);
-
-      if (!isPartialRalphConfig(parsed)) {
-        cachedConfig = globalConfig;
-
-        return globalConfig;
-      }
-
-      cachedConfig = getProjectSettings(globalConfig, parsed);
-
-      return cachedConfig;
-    } catch {
-      cachedConfig = globalConfig;
-
-      return globalConfig;
-    }
-  }
-
-  return {
+  const configService: ConfigService = {
     acknowledgeWarning(): void {
-      const config = this.loadGlobal();
+      const config = configService.loadGlobal();
 
-      this.saveGlobal({ ...config, hasAcknowledgedWarning: true });
+      configService.saveGlobal({ ...config, hasAcknowledgedWarning: true });
     },
 
     get(): RalphConfig {
-      if (cachedConfig !== null) {
-        return cachedConfig;
-      }
-
-      return loadConfig();
+      return cache.effective ?? configService.load();
     },
 
     getEffective(): {
@@ -184,20 +121,10 @@ export function createConfigService(): ConfigService {
       effective: RalphConfig;
     } {
       return {
-        effective: this.get(),
-        global: this.loadGlobalRaw(),
-        project: this.loadProjectRaw(),
+        effective: configService.get(),
+        global: configService.loadGlobalRaw(),
+        project: configService.loadProjectRaw(),
       };
-    },
-
-    getWithValidation(validateFn: (config: unknown) => ConfigValidationResult): {
-      config: RalphConfig;
-      validation: ConfigValidationResult;
-    } {
-      const config = this.get();
-      const validation = validateFn(config);
-
-      return { config, validation };
     },
 
     globalConfigExists(): boolean {
@@ -205,84 +132,59 @@ export function createConfigService(): ConfigService {
     },
 
     hasAcknowledgedWarning(): boolean {
-      const rawConfig = this.loadGlobalRaw();
+      const rawConfig = configService.loadGlobalRaw();
 
       return rawConfig?.hasAcknowledgedWarning === true;
     },
 
     invalidate(): void {
-      cachedConfig = null;
+      delete cache.effective;
     },
 
     invalidateAll(): void {
-      cachedConfig = null;
-      cachedGlobalConfig = null;
-    },
-
-    invalidateGlobal(): void {
-      cachedGlobalConfig = null;
-      cachedConfig = null;
+      delete cache.global;
+      delete cache.effective;
     },
 
     load(): RalphConfig {
-      return loadConfig();
+      const globalConfig = configService.loadGlobal();
+      cache.effective =
+        readConfig(getProjectConfigPath(), (project) =>
+          getProjectSettings(globalConfig, project),
+        ) ?? globalConfig;
+
+      return cache.effective;
     },
 
     loadGlobal(): RalphConfig {
-      return loadGlobalConfig();
+      cache.global ??=
+        readConfig(GLOBAL_CONFIG_PATH, (global) =>
+          applyDefaults({ ...DEFAULT_CONFIG, ...global }),
+        ) ?? applyDefaults(DEFAULT_CONFIG);
+
+      return cache.global;
     },
 
     loadGlobalRaw(): Partial<RalphConfig> | null {
-      if (!existsSync(GLOBAL_CONFIG_PATH)) {
-        return null;
-      }
-
-      try {
-        const content = readFileSync(GLOBAL_CONFIG_PATH, "utf8");
-        const parsed: unknown = JSON.parse(content);
-
-        if (!isPartialRalphConfig(parsed)) {
-          return null;
-        }
-
-        return parsed;
-      } catch {
-        return null;
-      }
+      return readConfig(GLOBAL_CONFIG_PATH, (config) => config);
     },
 
     loadProjectRaw(): Partial<RalphConfig> | null {
-      const projectConfigPath = getProjectConfigPath();
-
-      if (!existsSync(projectConfigPath)) {
-        return null;
-      }
-
-      try {
-        const content = readFileSync(projectConfigPath, "utf8");
-        const parsed: unknown = JSON.parse(content);
-
-        if (!isPartialRalphConfig(parsed)) {
-          return null;
-        }
-
-        return parsed;
-      } catch {
-        return null;
-      }
+      return readConfig(getProjectConfigPath(), (config) => config);
     },
 
     saveGlobal(config: RalphConfig): void {
       ensureGlobalRalphDirExists();
       writeFileIdempotent(GLOBAL_CONFIG_PATH, JSON.stringify(config, null, 2));
-      cachedGlobalConfig = null;
-      cachedConfig = null;
+      configService.invalidateAll();
     },
 
     saveProject(config: RalphConfig): void {
       ensureProjectDirExists();
       writeFileIdempotent(getProjectConfigPath(), JSON.stringify(config, null, 2));
-      cachedConfig = null;
+      configService.invalidate();
     },
   };
+
+  return configService;
 }

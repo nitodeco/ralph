@@ -120,14 +120,9 @@ export interface ConfigService {
   loadGlobal(): RalphConfig;
   loadGlobalRaw(): Partial<RalphConfig> | null;
   loadProjectRaw(): Partial<RalphConfig> | null;
-  getWithValidation(validateFn: (config: unknown) => ConfigValidationResult): {
-    config: RalphConfig;
-    validation: ConfigValidationResult;
-  };
   saveGlobal(config: RalphConfig): void;
   saveProject(config: RalphConfig): void;
   invalidate(): void;
-  invalidateGlobal(): void;
   invalidateAll(): void;
   globalConfigExists(): boolean;
   getEffective(): {
