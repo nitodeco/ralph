@@ -10,6 +10,8 @@ import {
 import type { ConfigOutput } from "@/types.ts";
 import { formatBytes, formatDuration } from "../formatters.ts";
 
+const SENSITIVE_FIELDS = new Set(["token", "accessToken", "refreshToken", "webhookUrl"]);
+
 export function printConfig(version: string, jsonOutput: boolean, verbose = false): void {
   const {
     global: globalConfig,
@@ -38,7 +40,13 @@ export function printConfig(version: string, jsonOutput: boolean, verbose = fals
       },
     };
 
-    console.log(JSON.stringify(output, null, 2));
+    console.log(
+      JSON.stringify(
+        output,
+        (key, value: unknown) => (SENSITIVE_FIELDS.has(key) && value ? "[REDACTED_SECRET]" : value),
+        2,
+      ),
+    );
 
     return;
   }
@@ -78,7 +86,9 @@ export function printConfig(version: string, jsonOutput: boolean, verbose = fals
     console.log(
       `    systemNotification: ${effective.notifications.systemNotification ? "enabled" : "disabled"}`,
     );
-    console.log(`    webhookUrl:         ${effective.notifications.webhookUrl ?? "(not set)"}`);
+    console.log(
+      `    webhookUrl:         ${effective.notifications.webhookUrl ? "configured" : "(not set)"}`,
+    );
     console.log(`    markerFilePath:     ${effective.notifications.markerFilePath ?? "(not set)"}`);
   } else {
     console.log("    (not configured)");

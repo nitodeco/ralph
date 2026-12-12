@@ -139,7 +139,7 @@ export function getConfigSummary(config: RalphConfig): string {
   const notifications = config.notifications ?? CONFIG_DEFAULTS.notifications;
 
   lines.push(`  System Notify:      ${notifications.systemNotification ? "enabled" : "disabled"}`);
-  lines.push(`  Webhook URL:        ${notifications.webhookUrl ?? "not set"}`);
+  lines.push(`  Webhook URL:        ${notifications.webhookUrl ? "configured" : "not set"}`);
   lines.push(`  Marker File:        ${notifications.markerFilePath ?? "not set"}`);
   lines.push("");
 

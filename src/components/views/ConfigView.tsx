@@ -131,7 +131,7 @@ function renderNotificationSettings(config: RalphConfig): React.ReactElement {
       />
       <ConfigItem
         label="Webhook URL"
-        value={notifications.webhookUrl ?? "not set"}
+        value={notifications.webhookUrl ? "configured" : "not set"}
         dimValue={!notifications.webhookUrl}
       />
       <ConfigItem

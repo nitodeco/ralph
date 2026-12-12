@@ -123,6 +123,10 @@ function InteractiveApp({ children }: { readonly children: React.ReactNode }): R
 }
 
 function renderInteractiveApp(element: React.ReactElement): void {
+  if (process.stdout.isTTY && !isDaemonProcess()) {
+    clearTerminal();
+  }
+
   maybeInkInstance = render(<InteractiveApp>{element}</InteractiveApp>, { exitOnCtrlC: false });
 }
 
@@ -399,12 +403,8 @@ function main(): void {
 
   if (isDaemonProcess()) {
     writePidFile(process.pid);
-  } else {
-    clearTerminal();
-
-    if (integrityWarnings) {
-      console.warn(integrityWarnings);
-    }
+  } else if (integrityWarnings) {
+    console.warn(integrityWarnings);
   }
 
   if (background && !isDaemonProcess()) {
