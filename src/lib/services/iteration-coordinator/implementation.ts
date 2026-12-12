@@ -1,9 +1,5 @@
 import { getErrorMessage } from "@/lib/errors.ts";
-import {
-  LearningHandler,
-  TechnicalDebtHandler,
-  VerificationHandler,
-} from "@/lib/handlers/index.ts";
+import { LearningHandler, TechnicalDebtHandler } from "@/lib/handlers/index.ts";
 import {
   completeIterationLog,
   iterateIterationLogs,
@@ -104,7 +100,6 @@ export function createIterationCoordinator(
 ): IterationCoordinator {
   let lastRetryContexts: IterationLogRetryContext[] = [];
   let lastDecomposition: DecompositionRequest | null = null;
-  let verificationHandler: VerificationHandler | null = null;
   let learningHandler: LearningHandler | null = null;
   let technicalDebtHandler: TechnicalDebtHandler | null = null;
   let cachedConfig: RalphConfig | null = null;
@@ -132,12 +127,6 @@ export function createIterationCoordinator(
     const iterationStore = dependencies.getIterationStoreState();
 
     cachedConfig = config;
-
-    verificationHandler = new VerificationHandler({
-      onStateChange: (isVerifying, result) => {
-        dependencies.setAppStoreState({ isVerifying, lastVerificationResult: result });
-      },
-    });
 
     learningHandler = new LearningHandler({
       enabled: config.learningEnabled !== false,
@@ -187,6 +176,7 @@ export function createIterationCoordinator(
     const taskWithIndex = currentPrd ? prdService.getNextTaskWithIndex(currentPrd) : null;
 
     dependencies.resetAgent();
+    dependencies.setAppStoreState({ lastVerificationResult: null });
 
     if (currentPrd) {
       appState.setPrd(currentPrd);
@@ -242,12 +232,15 @@ export function createIterationCoordinator(
     const logger = getLogger({ logFilePath: config.logFilePath });
     const prdService = getPrdService();
 
-    logger.logIterationComplete(iterationNumber, totalIterations, agentStore.isComplete);
+    const { lastVerificationResult } = appState;
+    const verificationFailed = lastVerificationResult?.passed === false;
+    const wasSuccessful = !agentStore.error && agentStore.isComplete && !verificationFailed;
+
+    logger.logIterationComplete(iterationNumber, totalIterations, wasSuccessful);
     const currentPrd = prdService.reload();
 
     if (appState.currentSession) {
       const sessionService = getSessionService();
-      const wasSuccessful = !agentStore.error && agentStore.isComplete;
       let updatedSession = sessionService.recordIterationEnd(
         appState.currentSession,
         iterationNumber,
@@ -265,8 +258,6 @@ export function createIterationCoordinator(
       dependencies.setAppStoreState({ currentSession: updatedSession });
     }
 
-    const lastVerificationResult = verificationHandler?.getLastResult() ?? null;
-    const verificationFailed = lastVerificationResult ? !lastVerificationResult.passed : false;
     const wasDecomposed = lastDecomposition !== null;
 
     const iterationStatus: IterationLogStatus = agentStore.error
@@ -275,13 +266,10 @@ export function createIterationCoordinator(
         ? "decomposed"
         : verificationFailed
           ? "verification_failed"
-          : agentStore.isComplete
-            ? "completed"
-            : "completed";
+          : "completed";
 
     const taskWithIndex = currentPrd ? prdService.getNextTaskWithIndex(currentPrd) : null;
     const taskTitle = taskWithIndex?.title ?? "Unknown task";
-    const wasSuccessful = !agentStore.error && agentStore.isComplete && !verificationFailed;
     const failedChecks = lastVerificationResult ? lastVerificationResult.failedChecks : [];
 
     try {
@@ -321,8 +309,6 @@ export function createIterationCoordinator(
         }
       : undefined;
 
-    verificationHandler?.reset();
-
     const decompositionForLog: IterationLogDecomposition | undefined = lastDecomposition
       ? {
           originalTaskTitle: lastDecomposition.originalTaskTitle,
@@ -345,7 +331,7 @@ export function createIterationCoordinator(
         retryContexts: retryContextsForLog,
         retryCount: agentStore.retryCount,
         status: iterationStatus,
-        taskWasCompleted: agentStore.isComplete,
+        taskWasCompleted: wasSuccessful,
         verification: verificationForLog,
       });
     } catch (logError) {
@@ -354,7 +340,7 @@ export function createIterationCoordinator(
       });
     }
 
-    if (branchModeEnabled && wasSuccessful && agentStore.isComplete) {
+    if (branchModeEnabled && wasSuccessful) {
       const reloadedPrd = prdService.reload();
 
       dependencies.completeTaskBranch(reloadedPrd).then((branchResult) => {
@@ -502,9 +488,7 @@ export function createIterationCoordinator(
   function clearState(): void {
     lastRetryContexts = [];
     lastDecomposition = null;
-    verificationHandler?.reset();
     technicalDebtHandler?.reset();
-    verificationHandler = null;
     learningHandler = null;
     technicalDebtHandler = null;
     cachedConfig = null;

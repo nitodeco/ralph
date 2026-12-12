@@ -11,7 +11,6 @@ import {
 } from "@/lib/constants/ui.ts";
 import type { AgentType, IterationLogRetryContext } from "@/types.ts";
 import { createCompletionDetector } from "./completion-detector.ts";
-import { parseDecompositionRequest } from "./decomposition.ts";
 import {
   ErrorCode,
   categorizeAgentErrorFull,
@@ -19,7 +18,6 @@ import {
   formatErrorCompact,
   getErrorMessage,
 } from "./errors.ts";
-import { eventBus } from "./events.ts";
 import { type FailureAnalysis, analyzeFailure, generateRetryContext } from "./failure-analyzer.ts";
 import { getLogger } from "./logger.ts";
 import { COMPLETION_MARKER } from "./prompt.ts";
@@ -156,7 +154,6 @@ export interface AgentRunnerConfig {
   logFilePath?: string;
   onOutput: (output: string) => void;
   onRetry?: (count: number, max: number, delay: number, reason: string) => void;
-  emitEvents?: boolean;
 }
 
 export interface AgentRunResult {
@@ -200,29 +197,11 @@ export class AgentRunner {
       });
 
       if (runAttemptResult.success || signal.aborted) {
-        const finalResult: AgentRunResult = {
+        return {
           ...runAttemptResult,
           retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
           retryCount: runState.retryCount,
         };
-
-        if (this.config.emitEvents && !signal.aborted) {
-          const OUTPUT_PREVIEW_LENGTH = 500;
-          const decompositionResult = parseDecompositionRequest(runAttemptResult.output);
-
-          eventBus.emit("agent:complete", {
-            decompositionRequest: decompositionResult.request ?? undefined,
-            exitCode: runAttemptResult.exitCode,
-            hasDecompositionRequest: decompositionResult.detected,
-            isComplete: runAttemptResult.isComplete,
-            outputLength: runAttemptResult.output.length,
-            outputPreview: runAttemptResult.output.slice(0, OUTPUT_PREVIEW_LENGTH),
-            retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-            retryCount: runState.retryCount,
-          });
-        }
-
-        return finalResult;
       }
 
       const categorizedError = categorizeAgentErrorFull(
@@ -240,15 +219,6 @@ export class AgentRunner {
           error: categorizedError.message,
           exitCode: runAttemptResult.exitCode,
         });
-
-        if (this.config.emitEvents) {
-          eventBus.emit("agent:error", {
-            error: errorWithSuggestion,
-            exitCode: runAttemptResult.exitCode,
-            isFatal: true,
-            retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-          });
-        }
 
         return {
           ...runAttemptResult,
@@ -340,15 +310,6 @@ export class AgentRunner {
         const errorMessage = maxRetriesError.suggestion
           ? `${formatErrorCompact(maxRetriesError)}\nLast error: ${categorizedError.message}\n\nSuggestion: ${maxRetriesError.suggestion}`
           : `${formatErrorCompact(maxRetriesError)}\nLast error: ${categorizedError.message}`;
-
-        if (this.config.emitEvents) {
-          eventBus.emit("agent:error", {
-            error: errorMessage,
-            exitCode: runAttemptResult.exitCode,
-            isFatal: true,
-            retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-          });
-        }
 
         return {
           ...runAttemptResult,
