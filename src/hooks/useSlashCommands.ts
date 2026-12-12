@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { match } from "ts-pattern";
 import type { CommandArgs, SlashCommand } from "@/components/CommandInput.tsx";
 import { UI_MESSAGE_TIMEOUT_MS } from "@/lib/constants/ui.ts";
-import { handleShutdownSignal } from "@/lib/daemon.ts";
+import { lifecycle } from "@/lib/lifecycle.ts";
 import {
   getConfigService,
   getGuardrailsService,
@@ -485,7 +485,7 @@ export function useSlashCommands({
           dismissUpdateBanner?.();
         })
         .with("quit", "exit", "q", "e", () => {
-          handleShutdownSignal("SIGTERM");
+          void lifecycle.shutdown("quit");
         })
         .exhaustive();
     },

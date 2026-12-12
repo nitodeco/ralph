@@ -1,3 +1,4 @@
+import { ownedChildren } from "@/lib/application-lifecycle.ts";
 import { getConfigService } from "./container.ts";
 import { discoverCodexModels } from "./codex-model-discovery.ts";
 import type { AgentType } from "./config/types.ts";
@@ -289,6 +290,7 @@ async function executeCommand(commandArguments: string[]): Promise<CommandExecut
     stdout: "pipe",
     stderr: "pipe",
   });
+  ownedChildren.track(spawnedProcess);
   const timeoutIdentifier = setTimeout(() => {
     try {
       spawnedProcess.kill();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { type Instance, render } from "ink";
+import { render } from "ink";
 import { useState } from "react";
 import { match } from "ts-pattern";
 import {
@@ -65,17 +65,13 @@ import { InitWizard } from "@/components/InitWizard.tsx";
 import { RunApp } from "@/components/RunApp.tsx";
 import { SetupWizard } from "@/components/SetupWizard.tsx";
 import { UpdatePrompt } from "@/components/UpdatePrompt.tsx";
-import { UpdateRestart, restartApplication } from "@/lib/update.ts";
-import { restoreTerminalInput } from "@/lib/terminal.ts";
+import { UpdateRestart } from "@/lib/update.ts";
+import { lifecycle, startRunServices, ui } from "@/lib/lifecycle.ts";
 import { useEmergencyQuit } from "@/hooks/index.ts";
 import {
   isBackgroundProcessRunning,
-  handleShutdownSignal,
   isDaemonProcess,
-  setShutdownHandler,
-  setupSignalHandlers,
   spawnDaemonProcess,
-  startMemoryMonitor,
   writePidFile,
 } from "@/lib/daemon.ts";
 import { getErrorMessage } from "@/lib/errors.ts";
@@ -83,11 +79,8 @@ import { checkRalphDirectoryIntegrity, formatIntegrityIssues } from "@/lib/integ
 import { getLogger } from "@/lib/logger.ts";
 import {
   bootstrapServices,
-  getMemoryMonitorService,
-  IterationTimer,
   getConfigService,
   getOrchestrator,
-  getSleepPreventionService,
   setIterationCoordinatorDependencies,
   setParallelExecutionManagerDependencies,
   setSessionManagerDependencies,
@@ -107,39 +100,14 @@ declare const RALPH_VERSION: string | undefined;
 
 export const VERSION = typeof RALPH_VERSION !== "undefined" ? RALPH_VERSION : packageJson.version;
 
-let maybeInkInstance: Instance | null = null;
-
-export function unmountInk(): void {
-  if (maybeInkInstance) {
-    maybeInkInstance.unmount();
-    maybeInkInstance = null;
-  }
-}
-
 function clearTerminal(): void {
   process.stdout.write("\x1b[?25h\x1b[2J\x1b[H");
 }
 
 function InteractiveApp({ children }: { readonly children: React.ReactNode }): React.ReactElement {
-  useEmergencyQuit(() => handleShutdownSignal("SIGTERM"));
+  useEmergencyQuit(() => void lifecycle.shutdown("quit"));
 
   return <>{children}</>;
-}
-
-function cleanupInteractiveApp(): void {
-  try {
-    unmountInk();
-  } finally {
-    IterationTimer.cancel();
-    getSleepPreventionService().stop();
-    getMemoryMonitorService().stop();
-    useAgentStore.getState().stop();
-    getOrchestrator().cleanup();
-  }
-}
-
-function restoreTerminalInputOnExit(): void {
-  restoreTerminalInput();
 }
 
 function renderInteractiveApp(element: React.ReactElement): void {
@@ -147,28 +115,22 @@ function renderInteractiveApp(element: React.ReactElement): void {
     clearTerminal();
   }
 
-  const processEvents: NodeJS.EventEmitter = process;
-  processEvents.once("exit", restoreTerminalInputOnExit);
-  maybeInkInstance = render(<InteractiveApp>{element}</InteractiveApp>, { exitOnCtrlC: false });
-  void maybeInkInstance
-    .waitUntilExit()
-    .finally(() => {
-      maybeInkInstance = null;
-      cleanupInteractiveApp();
-    })
-    .then((result) => {
-      if (result instanceof UpdateRestart) {
-        processEvents.off("exit", restoreTerminalInputOnExit);
-        restoreTerminalInput();
-        restartApplication(result.binaryPath);
-      }
+  ui.isInteractive = true;
+  const instance = render(<InteractiveApp>{element}</InteractiveApp>, { exitOnCtrlC: false });
+  ui.unmount = () => instance.unmount();
+  void instance.waitUntilExit().then(
+    (result) => {
+      delete ui.unmount;
 
-      process.exit(0);
-    })
-    .catch((error: unknown) => {
+      return lifecycle.shutdown(result instanceof UpdateRestart ? result : "complete");
+    },
+    (error: unknown) => {
+      delete ui.unmount;
       console.error(getErrorMessage(error));
-      process.exit(1);
-    });
+
+      return lifecycle.shutdown("error");
+    },
+  );
 }
 
 interface RunWithSetupProps {
@@ -415,8 +377,7 @@ function main(): void {
     authSubcommand,
   } = parseArgs(process.argv);
 
-  setShutdownHandler({ onShutdown: cleanupInteractiveApp });
-  setupSignalHandlers();
+  lifecycle.install();
 
   const integrityResult = checkRalphDirectoryIntegrity();
   const integrityWarnings = formatIntegrityIssues(integrityResult);
@@ -449,8 +410,7 @@ function main(): void {
 
   match(command)
     .with("run", () => {
-      getSleepPreventionService().start();
-      startMemoryMonitor(memoryThresholdMb);
+      startRunServices(memoryThresholdMb);
       renderInteractiveApp(
         <RunWithSetup
           version={VERSION}
@@ -464,8 +424,7 @@ function main(): void {
       );
     })
     .with("resume", () => {
-      getSleepPreventionService().start();
-      startMemoryMonitor(memoryThresholdMb);
+      startRunServices(memoryThresholdMb);
       renderInteractiveApp(
         <RunWithSetup
           version={VERSION}
