@@ -182,7 +182,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
         error: errorMessage,
         isRetrying: false,
         isStreaming: false,
-        retryCount: AgentProcessManager.getRetryCount(),
       });
     } finally {
       clearInterval(gitStatsInterval);

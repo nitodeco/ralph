@@ -37,7 +37,7 @@ class AgentProcessManagerClass {
     if (process === null) {
       if (existingEntry) {
         if (this.isProcessAliveById(id)) {
-          this.safeKillProcess(existingEntry.process);
+          this.terminateProcess(existingEntry.process);
         }
 
         this.cleanupEntry(id, existingEntry);
@@ -48,7 +48,7 @@ class AgentProcessManagerClass {
     }
 
     if (existingEntry && existingEntry.process !== process) {
-      this.safeKillProcess(existingEntry.process);
+      this.terminateProcess(existingEntry.process);
       this.cleanupEntry(id, existingEntry);
     }
 
@@ -138,7 +138,7 @@ class AgentProcessManagerClass {
     return { isValid: true };
   }
 
-  private safeKillProcess(proc: Subprocess): void {
+  terminateProcess(proc: Subprocess): void {
     try {
       proc.kill("SIGTERM");
     } catch {
@@ -342,7 +342,7 @@ class AgentProcessManagerClass {
     if (id === undefined) {
       for (const [processId, entry] of this.processes) {
         if (this.isProcessAliveById(processId)) {
-          this.safeKillProcess(entry.process);
+          this.terminateProcess(entry.process);
         }
 
         this.cleanupEntry(processId, entry);
@@ -363,7 +363,7 @@ class AgentProcessManagerClass {
     }
 
     if (this.isProcessAliveById(id)) {
-      this.safeKillProcess(entry.process);
+      this.terminateProcess(entry.process);
     }
 
     this.cleanupEntry(id, entry);
