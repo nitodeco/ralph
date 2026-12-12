@@ -26,6 +26,11 @@ class AgentProcessManagerClass {
   private pendingKillTimeouts = new Set<ReturnType<typeof setTimeout>>();
   private abortedProcessIds = new Set<string>();
   private globalAborted = false;
+  private runController = new AbortController();
+
+  getRunSignal(): AbortSignal {
+    return this.runController.signal;
+  }
 
   getProcess(id: string = DEFAULT_PROCESS_ID): Subprocess | null {
     return this.processes.get(id)?.process ?? null;
@@ -197,11 +202,17 @@ class AgentProcessManagerClass {
     if (id === undefined) {
       this.globalAborted = value;
 
+      for (const entry of this.processes.values()) {
+        entry.aborted = value;
+      }
+
       if (value) {
-        for (const entry of this.processes.values()) {
-          entry.aborted = true;
-        }
+        this.runController.abort();
       } else {
+        if (this.runController.signal.aborted) {
+          this.runController = new AbortController();
+        }
+
         this.abortedProcessIds.clear();
       }
 
@@ -264,54 +275,23 @@ class AgentProcessManagerClass {
   }
 
   kill(id: string = DEFAULT_PROCESS_ID): void {
+    if (id === DEFAULT_PROCESS_ID) {
+      this.runController.abort();
+    }
+
+    this.abortedProcessIds.add(id);
     const entry = this.processes.get(id);
 
     if (!entry) {
-      this.abortedProcessIds.add(id);
-
       return;
     }
 
-    entry.aborted = true;
-    this.abortedProcessIds.add(id);
-
-    if (entry.forceKillTimeout) {
-      clearTimeout(entry.forceKillTimeout);
-      this.pendingKillTimeouts.delete(entry.forceKillTimeout);
-      entry.forceKillTimeout = null;
-    }
-
-    const processToKill = entry.process;
-
-    try {
-      processToKill.kill("SIGTERM");
-    } catch {
-      // Process may have already exited, ignore
-    }
-
-    const forceKillTimeout = setTimeout(() => {
-      try {
-        processToKill.kill("SIGKILL");
-      } catch {
-        // Process may have already exited, ignore
-      }
-
-      this.pendingKillTimeouts.delete(forceKillTimeout);
-    }, FORCE_KILL_TIMEOUT_MS);
-
-    entry.forceKillTimeout = forceKillTimeout;
-    this.pendingKillTimeouts.add(forceKillTimeout);
-
-    void processToKill.exited.finally(() => {
-      clearTimeout(forceKillTimeout);
-      this.pendingKillTimeouts.delete(forceKillTimeout);
-    });
-
+    this.terminateProcess(entry.process);
     this.processes.delete(id);
   }
 
   killAll(): void {
-    this.globalAborted = true;
+    this.setAborted(true);
 
     for (const [id] of this.processes) {
       this.kill(id);
@@ -351,11 +331,13 @@ class AgentProcessManagerClass {
       this.processes.clear();
       this.abortedProcessIds.clear();
       this.globalAborted = false;
-      this.clearPendingKillTimeouts();
+      this.runController.abort();
+      this.runController = new AbortController();
 
       return;
     }
 
+    this.abortedProcessIds.delete(id);
     const entry = this.processes.get(id);
 
     if (!entry) {
@@ -368,7 +350,6 @@ class AgentProcessManagerClass {
 
     this.cleanupEntry(id, entry);
     this.processes.delete(id);
-    this.abortedProcessIds.delete(id);
   }
 
   resetAll(): void {

@@ -1,3 +1,4 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { OutputBuffer } from "./output-buffer.ts";
 import { DEFAULT_MAX_OUTPUT_BUFFER_BYTES } from "./services/config/constants.ts";
 import { parseStreamJsonLine } from "@/lib/agent-stream.ts";
@@ -23,7 +24,7 @@ import { getLogger } from "./logger.ts";
 import { COMPLETION_MARKER } from "./prompt.ts";
 import { AgentProcessManager } from "./services/AgentProcessManager.ts";
 import { getAgentCommand } from "./services/index.ts";
-import { calculateRetryDelay, createThrottledFunction, sleep, withTimeout } from "./utils.ts";
+import { calculateRetryDelay, createThrottledFunction, withTimeout } from "./utils.ts";
 
 export interface RunAgentWithPromptOptions {
   prompt: string;
@@ -190,6 +191,7 @@ export interface AgentRunResult {
 
 export class AgentRunner {
   private config: AgentRunnerConfig;
+  private maybeRunSignal?: AbortSignal;
 
   constructor(config: AgentRunnerConfig) {
     this.config = config;
@@ -197,6 +199,8 @@ export class AgentRunner {
 
   async run(prompt: string): Promise<AgentRunResult> {
     AgentProcessManager.reset();
+    const signal = AgentProcessManager.getRunSignal();
+    this.maybeRunSignal = signal;
 
     const maxRetries = this.config.maxRetries ?? DEFAULTS.maxRetries;
     const retryDelayMs = this.config.retryDelayMs ?? DEFAULTS.retryDelayMs;
@@ -207,21 +211,22 @@ export class AgentRunner {
     const runState = { retryCount: 0 };
     let currentRetryContext: string | null = null;
 
-    while (runState.retryCount <= maxRetries && !AgentProcessManager.isAborted()) {
+    while (runState.retryCount <= maxRetries && !signal.aborted) {
       const runAttemptResult = await this.runOnce({
+        signal,
         additionalContext: currentRetryContext,
         outputThrottleMs,
         prompt,
       });
 
-      if (runAttemptResult.success || AgentProcessManager.isAborted()) {
+      if (runAttemptResult.success || signal.aborted) {
         const finalResult: AgentRunResult = {
           ...runAttemptResult,
           retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
           retryCount: runState.retryCount,
         };
 
-        if (this.config.emitEvents && !AgentProcessManager.isAborted()) {
+        if (this.config.emitEvents && !signal.aborted) {
           const OUTPUT_PREVIEW_LENGTH = 500;
           const decompositionResult = parseDecompositionRequest(runAttemptResult.output);
 
@@ -323,9 +328,15 @@ export class AgentRunner {
           }
         }
 
-        await sleep(delay);
+        try {
+          await wait(delay, undefined, { signal });
+        } catch (error) {
+          if (!signal.aborted) {
+            throw error;
+          }
+        }
 
-        if (AgentProcessManager.isAborted()) {
+        if (signal.aborted) {
           break;
         }
       } else {
@@ -381,11 +392,12 @@ export class AgentRunner {
   }
 
   private async runOnce(options: {
+    signal: AbortSignal;
     prompt: string;
     additionalContext?: string | null;
     outputThrottleMs: number;
   }): Promise<Omit<AgentRunResult, "retryCount" | "retryContexts">> {
-    const { prompt, additionalContext, outputThrottleMs } = options;
+    const { signal, prompt, additionalContext, outputThrottleMs } = options;
     const logger = getLogger({ logFilePath: this.config.logFilePath });
     const baseCommand = getAgentCommand(this.config.agentType, this.config.model);
     const agentTimeoutMs = this.config.timeoutMs ?? DEFAULTS.agentTimeoutMs;
@@ -393,7 +405,11 @@ export class AgentRunner {
     const effectivePrompt = additionalContext ? `${prompt}\n\n${additionalContext}` : prompt;
 
     const { throttled: throttledSetOutput, flush: flushOutput } = createThrottledFunction(
-      this.config.onOutput,
+      (output: string) => {
+        if (!signal.aborted) {
+          this.config.onOutput(output);
+        }
+      },
       outputThrottleMs,
     );
 
@@ -490,7 +506,7 @@ export class AgentRunner {
 
     const readStdout = async () => {
       try {
-        while (!AgentProcessManager.isAborted()) {
+        while (!signal.aborted) {
           const { done, value } = await stdoutReader.read();
 
           if (done) {
@@ -524,7 +540,7 @@ export class AgentRunner {
 
     const readStderr = async () => {
       try {
-        while (!AgentProcessManager.isAborted()) {
+        while (!signal.aborted) {
           const { done, value } = await stderrReader.read();
 
           if (done) {
@@ -552,7 +568,7 @@ export class AgentRunner {
       lineBuffer += stdoutDecoder.decode();
       stderrOutput.append(stderrDecoder.decode());
 
-      if (lineBuffer && !AgentProcessManager.isAborted()) {
+      if (lineBuffer && !signal.aborted) {
         const parsedText = parseStreamJsonLine(lineBuffer);
 
         appendParsedText(parsedText);
@@ -669,10 +685,12 @@ export class AgentRunner {
   }
 
   abort(): void {
-    AgentProcessManager.kill();
+    if (this.maybeRunSignal === AgentProcessManager.getRunSignal()) {
+      AgentProcessManager.kill();
+    }
   }
 
   isAborted(): boolean {
-    return AgentProcessManager.isAborted();
+    return this.maybeRunSignal?.aborted ?? false;
   }
 }
