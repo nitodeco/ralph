@@ -148,7 +148,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set({ manualNextTask: null });
   },
   clearSession: () => {
-    getAppStoreDependencies().iteration.reset();
+    getAppStoreDependencies().iteration.stop();
     set({
       appState: "idle",
       currentSession: null,

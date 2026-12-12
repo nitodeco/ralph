@@ -2,7 +2,10 @@ import { create } from "zustand";
 import { DEFAULTS } from "@/lib/constants/defaults.ts";
 import { IterationTimer } from "@/lib/services/index.ts";
 
+type Transition = "restart" | "next";
+
 interface IterationState {
+  pendingTransition: Transition | null;
   current: number;
   total: number;
   isRunning: boolean;
@@ -22,7 +25,8 @@ interface IterationCallbacks {
 interface IterationActions {
   start: () => void;
   startFromIteration: (iteration: number) => void;
-  pause: () => void;
+  pause: (hasInterruptedAgent?: boolean) => void;
+  scheduleTransition: (transition: Transition) => void;
   resume: () => void;
   stop: () => void;
   next: () => void;
@@ -50,6 +54,7 @@ type IterationStore = IterationState &
 
 const INITIAL_STATE: IterationState = {
   current: 0,
+  pendingTransition: null,
   isDelaying: false,
   isFullMode: false,
   isPaused: false,
@@ -92,51 +97,47 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
   markIterationComplete: (isProjectComplete: boolean, hasPendingTasks?: boolean) => {
     const state = get();
 
+    if (!state.isRunning) {
+      return;
+    }
+
+    IterationTimer.cancel();
     IterationTimer.setProjectComplete(isProjectComplete);
     state.callbacks.onIterationComplete?.(state.current);
 
-    if (isProjectComplete) {
-      state.callbacks.onAllComplete?.();
-
-      set({
-        isDelaying: false,
-        isRunning: false,
-      });
-
+    if (!get().isRunning) {
       return;
     }
 
-    if (state.current >= state.total) {
-      if (state.isFullMode && hasPendingTasks) {
-        set({ isDelaying: true, total: state.total + 1 });
+    const hasReachedLimit = state.current >= state.total;
 
-        IterationTimer.scheduleNext(state.delayMs, () => {
-          get().next();
-        });
+    if (isProjectComplete || (hasReachedLimit && !(state.isFullMode && hasPendingTasks))) {
+      set({ isRunning: false, isPaused: false, isDelaying: false, pendingTransition: null });
 
-        return;
+      if (isProjectComplete) {
+        state.callbacks.onAllComplete?.();
+      } else {
+        state.callbacks.onMaxIterations?.();
       }
 
-      state.callbacks.onMaxIterations?.();
-      set({
-        isDelaying: false,
-        isRunning: false,
-      });
-
       return;
     }
 
-    set({ isDelaying: true });
+    if (hasReachedLimit) {
+      set({ total: state.total + 1 });
+    }
 
-    IterationTimer.scheduleNext(state.delayMs, () => {
-      get().next();
-    });
+    get().scheduleTransition("next");
   },
 
   maxRuntimeMs: undefined,
 
   next: () => {
     const state = get();
+
+    if (!state.isRunning || state.isPaused) {
+      return;
+    }
 
     if (state.current >= state.total || IterationTimer.isProjectComplete()) {
       state.callbacks.onAllComplete?.();
@@ -162,19 +163,22 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
 
     const nextIteration = state.current + 1;
 
+    set({ current: nextIteration, isDelaying: false, pendingTransition: null });
     state.callbacks.onIterationStart?.(nextIteration);
-
-    set({
-      current: nextIteration,
-      isDelaying: false,
-    });
   },
 
-  pause: () => {
+  pause: (hasInterruptedAgent = false) => {
+    const state = get();
+
+    if (!state.isRunning || state.isPaused) {
+      return;
+    }
+
     IterationTimer.cancel();
     set({
       isDelaying: false,
       isPaused: true,
+      pendingTransition: state.pendingTransition ?? (hasInterruptedAgent ? "restart" : null),
     });
   },
 
@@ -191,21 +195,53 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
   },
 
   restartCurrentIteration: () => {
-    const state = get();
-
-    set({ isDelaying: true });
-
-    IterationTimer.scheduleNext(state.delayMs, () => {
-      const currentState = get();
-
-      currentState.callbacks.onIterationStart?.(currentState.current);
-      set({ isDelaying: false });
-    });
+    get().scheduleTransition("restart");
   },
 
   resume: () => {
-    set({
-      isPaused: false,
+    const { isRunning, isPaused, pendingTransition } = get();
+
+    if (!isRunning || !isPaused) {
+      return;
+    }
+
+    set({ isPaused: false });
+
+    if (pendingTransition) {
+      get().scheduleTransition(pendingTransition);
+    }
+  },
+
+  scheduleTransition: (transition) => {
+    const state = get();
+
+    if (!state.isRunning) {
+      return;
+    }
+
+    set({ pendingTransition: transition, isDelaying: !state.isPaused });
+
+    if (state.isPaused) {
+      return;
+    }
+
+    IterationTimer.scheduleNext(state.delayMs, () => {
+      const iteration = get();
+
+      if (!iteration.isRunning || iteration.isPaused) {
+        return;
+      }
+
+      set({ isDelaying: false, pendingTransition: null });
+
+      if (transition === "next") {
+        iteration.next();
+      } else if (iteration.isMaxRuntimeReached()) {
+        set({ isRunning: false });
+        iteration.callbacks.onMaxRuntime?.();
+      } else {
+        iteration.callbacks.onIterationStart?.(iteration.current);
+      }
     });
   },
 
@@ -234,7 +270,7 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
   },
 
   start: () => {
-    IterationTimer.setProjectComplete(false);
+    IterationTimer.reset();
     const state = get();
     const startTime = state.startTime ?? Date.now();
 
@@ -243,13 +279,14 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
       isDelaying: false,
       isPaused: false,
       isRunning: true,
+      pendingTransition: null,
       startTime,
     });
     get().callbacks.onIterationStart?.(1);
   },
 
   startFromIteration: (iteration: number) => {
-    IterationTimer.setProjectComplete(false);
+    IterationTimer.reset();
     const state = get();
     const startTime = state.startTime ?? Date.now();
 
@@ -258,6 +295,7 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
       isDelaying: false,
       isPaused: false,
       isRunning: true,
+      pendingTransition: null,
       startTime,
     });
     get().callbacks.onIterationStart?.(iteration);
@@ -270,6 +308,7 @@ export const useIterationStore = create<IterationStore>((set, get) => ({
     set({
       isDelaying: false,
       isPaused: false,
+      pendingTransition: null,
       isRunning: false,
     });
   },
