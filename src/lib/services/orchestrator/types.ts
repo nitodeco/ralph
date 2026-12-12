@@ -1,3 +1,4 @@
+import type { HandlerCoordinatorCallbacks } from "../handler-coordinator/types.ts";
 import type { RalphConfig } from "@/types.ts";
 import type { BranchModeConfig } from "../config/types.ts";
 import type { ParallelExecutionConfig } from "../parallel-execution-manager/types.ts";
@@ -13,16 +14,7 @@ export interface OrchestratorConfig {
   parallelExecution?: ParallelExecutionConfig;
 }
 
-export interface OrchestratorCallbacks {
-  onPrdUpdate: (prd: Prd) => void;
-  onRestartIteration: () => void;
-  onVerificationStateChange: (
-    isVerifying: boolean,
-    result: import("@/types.ts").VerificationResult | null,
-  ) => void;
-  onIterationComplete: (allTasksDone: boolean, hasPendingTasks: boolean) => void;
-  onFatalError: (error: string, prd: Prd | null, currentSession: Session | null) => void;
-  onAppStateChange: (state: "error") => void;
+export interface OrchestratorCallbacks extends HandlerCoordinatorCallbacks {
   setMaxRuntimeMs: (maxRuntimeMs: number | undefined) => void;
 }
 

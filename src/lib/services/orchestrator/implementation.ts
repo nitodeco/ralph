@@ -47,21 +47,9 @@ export function createOrchestrator(): Orchestrator {
     branchModeManager.setConfig(options.config.branchMode ?? null);
     branchModeManager.setRalphConfig(options.config);
 
-    const handlerCoordinator = getHandlerCoordinator();
-
-    handlerCoordinator.initialize(
-      {
-        config: options.config,
-        skipVerification,
-      },
-      {
-        onAppStateChange: orchestratorCallbacks.onAppStateChange,
-        onFatalError: orchestratorCallbacks.onFatalError,
-        onIterationComplete: orchestratorCallbacks.onIterationComplete,
-        onPrdUpdate: orchestratorCallbacks.onPrdUpdate,
-        onRestartIteration: orchestratorCallbacks.onRestartIteration,
-        onVerificationStateChange: orchestratorCallbacks.onVerificationStateChange,
-      },
+    getHandlerCoordinator().initialize(
+      { config: options.config, skipVerification },
+      orchestratorCallbacks,
     );
 
     orchestratorCallbacks.setMaxRuntimeMs(options.maxRuntimeMs);

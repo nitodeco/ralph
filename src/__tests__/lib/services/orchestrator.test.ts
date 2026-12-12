@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { ensureProjectDirExists, getPrdJsonPath } from "@/lib/paths.ts";
-import {
-  bootstrapTestServices,
-  setParallelExecutionManagerDependencies,
-  teardownTestServices,
-} from "@/lib/services/bootstrap.ts";
+import { bootstrapTestServices, teardownTestServices } from "@/lib/services/bootstrap.ts";
 import { createBranchModeManager } from "@/lib/services/branch-mode-manager/implementation.ts";
 import { createOrchestrator } from "@/lib/services/orchestrator/implementation.ts";
 import type { OrchestratorCallbacks } from "@/lib/services/orchestrator/types.ts";
@@ -71,35 +67,12 @@ function writePrdFile(prd: Prd): void {
 
 describe("Orchestrator Composition Root", () => {
   beforeEach(() => {
-    setParallelExecutionManagerDependencies({
-      getAppStoreState: () => {
-        const state = useAppStore.getState();
-
-        return {
-          currentSession: state.currentSession,
-          prd: state.prd,
-        };
-      },
-      setAppStoreState: (newState) => {
-        useAppStore.setState(newState);
-      },
-    });
-
     bootstrapTestServices({
       branchModeManager: createBranchModeManager(),
       orchestrator: createOrchestrator(),
       parallelExecutionManager: createParallelExecutionManager({
-        getAppStoreState: () => {
-          const state = useAppStore.getState();
-
-          return {
-            currentSession: state.currentSession,
-            prd: state.prd,
-          };
-        },
-        setAppStoreState: (newState) => {
-          useAppStore.setState(newState);
-        },
+        getAppStoreState: useAppStore.getState,
+        setAppStoreState: useAppStore.setState,
       }),
       prd: createPrdService(),
       session: {
