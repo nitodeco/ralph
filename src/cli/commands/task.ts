@@ -1,3 +1,4 @@
+import { resolveTaskIndex } from "./task-identifier.ts";
 import { ErrorCode, createError, formatError } from "@/lib/errors.ts";
 import { getPrdService } from "@/lib/services/index.ts";
 import type { Prd, PrdTask, TaskAddOptions, TaskEditOptions } from "@/types.ts";
@@ -33,31 +34,6 @@ interface TaskErrorJsonOutput {
   error: string;
   code: string;
   suggestion?: string;
-}
-
-function resolveTaskIndex(prd: Prd, identifier: string): number | null {
-  const trimmed = identifier.trim();
-
-  if (trimmed === "") {
-    return null;
-  }
-
-  const parsed = Number.parseInt(trimmed, 10);
-
-  if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= prd.tasks.length) {
-    return parsed - 1;
-  }
-
-  const normalizedIdentifier = trimmed.toLowerCase();
-  const matchingTaskIndex = prd.tasks.findIndex(
-    (task) => task.title.toLowerCase() === normalizedIdentifier,
-  );
-
-  if (matchingTaskIndex !== -1) {
-    return matchingTaskIndex;
-  }
-
-  return null;
 }
 
 function formatTaskStatus(task: { title: string; done: boolean }, index: number): string {
