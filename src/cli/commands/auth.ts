@@ -1,3 +1,4 @@
+import { getGitHubAuthMethod } from "./github-auth-status.ts";
 import { CLI_SEPARATOR_WIDTH } from "@/lib/constants/ui.ts";
 import { createGitHubOAuthService } from "@/lib/services/github-oauth/index.ts";
 import { getConfigService } from "@/lib/services/index.ts";
@@ -8,35 +9,14 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function maskToken(token: string): string {
-  if (token.length <= 8) {
-    return "****";
-  }
-
-  const firstFour = token.slice(0, 4);
-  const lastFour = token.slice(-4);
-
-  return `${firstFour}...${lastFour}`;
-}
-
 export function printAuthStatus(version: string, jsonOutput: boolean): void {
-  const configService = getConfigService();
-  const { effective } = configService.getEffective();
-  const { gitProvider } = effective;
-  const hasOAuth = gitProvider?.github?.oauth?.accessToken !== undefined;
-  const hasPat = gitProvider?.github?.token !== undefined && gitProvider.github.token.length > 0;
+  const { gitProvider } = getConfigService().get();
+  const method = getGitHubAuthMethod(gitProvider?.github);
 
   if (jsonOutput) {
     const output = {
-      authenticated: hasOAuth || hasPat,
-      method: hasOAuth ? "oauth" : hasPat ? "pat" : null,
-      oauth: hasOAuth
-        ? {
-            createdAt: gitProvider?.github?.oauth?.createdAt,
-            scope: gitProvider?.github?.oauth?.scope,
-          }
-        : null,
-      pat: hasPat ? { configured: true } : null,
+      authenticated: method !== null,
+      method,
     };
 
     console.log(JSON.stringify(output, null, 2));
@@ -46,30 +26,29 @@ export function printAuthStatus(version: string, jsonOutput: boolean): void {
 
   console.log(`◆ ralph v${version} - GitHub Authentication Status\n`);
 
-  if (hasOAuth) {
-    const oauth = gitProvider?.github?.oauth;
-    const expiresAt = oauth?.expiresAt ? new Date(oauth.expiresAt) : null;
+  if (method === "oauth") {
+    const maybeTokens = gitProvider?.github?.oauth;
+    const expiresAt = maybeTokens?.expiresAt ? new Date(maybeTokens.expiresAt) : null;
     const isExpired = expiresAt ? expiresAt.getTime() < Date.now() : false;
-    const hasRefreshToken = oauth?.refreshToken !== undefined;
+    const hasRefreshToken = Boolean(maybeTokens?.refreshToken);
 
     console.log("\x1b[32m✓\x1b[0m Authenticated via OAuth");
-    console.log(`  Scope: ${oauth?.scope || "(app permissions)"}`);
-    console.log(`  Authenticated: ${oauth?.createdAt ?? "unknown"}`);
 
-    if (expiresAt) {
+    if (expiresAt && Number.isFinite(expiresAt.getTime())) {
       const expiryStatus = isExpired
-        ? "\x1b[33m(expired, will refresh on next use)\x1b[0m"
-        : `\x1b[32m(valid)\x1b[0m`;
+        ? hasRefreshToken
+          ? "expired, will refresh on next use"
+          : "expired, re-authenticate"
+        : "valid";
 
-      console.log(`  Token expires: ${expiresAt.toLocaleString()} ${expiryStatus}`);
+      console.log(`  Token status: ${expiryStatus}`);
     }
 
-    if (!hasRefreshToken && expiresAt) {
+    if (!hasRefreshToken && expiresAt && !isExpired) {
       console.log("\x1b[33m  ⚠ No refresh token - re-authenticate when token expires\x1b[0m");
     }
-  } else if (hasPat) {
+  } else if (method === "pat") {
     console.log("\x1b[33m!\x1b[0m Authenticated via Personal Access Token (legacy)");
-    console.log(`  Token: ${maskToken(gitProvider?.github?.token ?? "")}`);
     console.log("\n  Consider migrating to OAuth with: ralph auth login");
   } else {
     console.log("\x1b[31m✗\x1b[0m Not authenticated");
@@ -151,13 +130,11 @@ export async function handleAuthLogin(jsonOutput: boolean): Promise<void> {
           console.log(
             JSON.stringify({
               message: "Successfully authenticated with GitHub",
-              scope: result.token.scope,
               success: true,
             }),
           );
         } else {
           console.log("\n\x1b[32m✓\x1b[0m Successfully authenticated with GitHub!");
-          console.log(`  Scope: ${result.token.scope}`);
         }
 
         return;

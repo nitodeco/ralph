@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { bootstrapTestServices, teardownTestServices } from "@/lib/services/bootstrap.ts";
+import { getGitProviderService } from "@/lib/services/container.ts";
 import { createGitProviderService } from "@/lib/services/git-provider/implementation.ts";
 import type { GitProviderService } from "@/lib/services/git-provider/types.ts";
 
@@ -16,6 +17,20 @@ describe("git-provider service", () => {
   });
 
   describe("detectProvider", () => {
+    test("bootstrap uses the same host checks as production", () => {
+      const fixture = getGitProviderService();
+
+      for (const remote of [
+        "https://github.com.example.org/owner/repo",
+        "https://example.org/github.com/repo",
+        "git@notgithub.com:owner/repo",
+      ]) {
+        expect(fixture.detectProvider(remote).provider).toBe("none");
+      }
+
+      expect(fixture.detectProvider("git@github.com:owner/repo").provider).toBe("github");
+    });
+
     test("detects GitHub from SSH URL", () => {
       const result = service.detectProvider("git@github.com:owner/repo.git");
 
