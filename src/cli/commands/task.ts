@@ -611,8 +611,8 @@ export async function handleTaskEdit(
   }
 
   const updatedTask: PrdTask = {
+    ...existingTask,
     description: newDescription ?? existingTask.description,
-    done: existingTask.done,
     steps: newSteps ?? existingTask.steps,
     title: newTitle ?? existingTask.title,
   };
