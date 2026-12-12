@@ -1,5 +1,17 @@
 # ralph
 
+## 0.16.4
+
+### Patch Changes
+
+- d90bdaf: Cancel retry delays when runs are replaced, prevent old callbacks from clearing the new agent, and retain forced termination for children that ignore shutdown.
+- 20395e7: Route terminal exits, signals, memory limits and update restarts through one cleanup handler. Restore the terminal once, stop only the active session and terminate owned agents and model helpers before handing off.
+- 2f374ec: Start background sessions without Ink, reject missing setup or ambiguous sessions, pass compiled arguments correctly and verify the daemon before signaling it.
+- 4f6eb07: Keep Ralph in the foreground after updates, restore the terminal on exit, and let Ctrl+C cancel a pending restart. Stage updates before replacing the installed binary.
+- b616186: Keep delayed work across pause and resume, retry interrupted work at the same iteration, and prevent stale timers from starting work after stop or a new run.
+- 85a794d: Record agent outcomes before advancing the session. Include verification failures in logs and session statistics, and prevent failed checks from triggering branch completion.
+- 3634976: Stop active verification commands and their process groups when a session ends, skip remaining checks and prevent stale results from advancing a replacement session.
+
 ## 0.16.3
 
 ### Patch Changes
