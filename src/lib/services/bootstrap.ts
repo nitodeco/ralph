@@ -508,12 +508,7 @@ function createMockGitProviderService(
   overrides: Partial<GitProviderService> = {},
 ): GitProviderService {
   return {
-    detectProvider: (remoteUrl) => ({
-      hostname: "github.com",
-      owner: "test-owner",
-      provider: remoteUrl.includes("github.com") ? "github" : "none",
-      repo: "test-repo",
-    }),
+    detectProvider: createGitProviderService().detectProvider,
     getProvider: () => null,
     getProviderForRemote: () => null,
     getSupportedProviders: () => [],

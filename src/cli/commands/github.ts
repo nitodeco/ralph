@@ -1,36 +1,20 @@
+import { getGitHubAuthStatus } from "./github-auth-status.ts";
 import { CLI_SEPARATOR_WIDTH } from "@/lib/constants/ui.ts";
 import { getConfigService } from "@/lib/services/index.ts";
 
-function maskToken(token: string): string {
-  if (token.length <= 8) {
-    return "****";
-  }
-
-  const firstFour = token.slice(0, 4);
-  const lastFour = token.slice(-4);
-
-  return `${firstFour}...${lastFour}`;
-}
-
 export function printGitHubConfig(version: string, jsonOutput: boolean): void {
-  const { effective } = getConfigService().getEffective();
-  const { gitProvider } = effective;
-  const hasOAuth = gitProvider?.github?.oauth?.accessToken !== undefined;
-  const hasPat = gitProvider?.github?.token !== undefined && gitProvider.github.token.length > 0;
-  const isConfigured = hasOAuth || hasPat;
+  const { gitProvider } = getConfigService().get();
+  const { method, oauth, pat } = getGitHubAuthStatus(gitProvider?.github);
+  const hasOAuth = method === "oauth";
+  const hasPat = method === "pat";
 
   if (jsonOutput) {
     const output = {
-      authMethod: hasOAuth ? "oauth" : hasPat ? "pat" : null,
+      authMethod: method,
       autoCreatePr: gitProvider?.autoCreatePr ?? false,
-      configured: isConfigured,
-      oauth: hasOAuth
-        ? {
-            createdAt: gitProvider?.github?.oauth?.createdAt,
-            scope: gitProvider?.github?.oauth?.scope,
-          }
-        : null,
-      pat: hasPat ? { token: maskToken(gitProvider?.github?.token ?? "") } : null,
+      configured: method !== null,
+      oauth,
+      pat,
       prDraft: gitProvider?.prDraft ?? true,
       prLabels: gitProvider?.prLabels ?? [],
       prReviewers: gitProvider?.prReviewers ?? [],
@@ -46,9 +30,8 @@ export function printGitHubConfig(version: string, jsonOutput: boolean): void {
 
   if (hasOAuth) {
     console.log(`  Auth:           OAuth (authenticated)`);
-    console.log(`  Scope:          ${gitProvider?.github?.oauth?.scope ?? "repo"}`);
   } else if (hasPat) {
-    console.log(`  Auth:           PAT ${maskToken(gitProvider?.github?.token ?? "")}`);
+    console.log("  Auth:           PAT (configured)");
   } else {
     console.log(`  Auth:           (not configured)`);
   }

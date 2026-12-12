@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { ITERATION_FILENAME_PADDING } from "@/lib/constants/ui.ts";
@@ -32,10 +33,7 @@ function getIndexFilePath(): string {
 }
 
 export function generateSessionId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).substring(2, 8);
-
-  return `${timestamp}-${random}`;
+  return randomUUID();
 }
 
 export function initializeLogsIndex(sessionId: string, projectName: string): void {
