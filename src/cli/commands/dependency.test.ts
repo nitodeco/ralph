@@ -51,3 +51,20 @@ test("reject direct and indirect cycles before saving", () => {
   expect(() => handleDependencySet("root", ["root"], true)).toThrow("exit");
   expect(save).not.toHaveBeenCalled();
 });
+
+test("dependency edits report missing arguments in order before loading the PRD", () => {
+  const log = spyOn(console, "log");
+  spyOn(process, "exit").mockImplementation(() => {
+    throw new Error("exit");
+  });
+
+  expect(() => handleDependencyAdd("", "", true)).toThrow("exit");
+  expect(() => handleDependencyAdd("missing", "", true)).toThrow("exit");
+  expect(() => handleDependencyAdd("missing", "root", true)).toThrow("exit");
+  expect(log.mock.calls.map(([output]) => JSON.parse(output).error)).toEqual([
+    "Task identifier is required",
+    "Dependency ID is required",
+    'Task not found: "missing"',
+  ]);
+  expect(save).not.toHaveBeenCalled();
+});
