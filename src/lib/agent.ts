@@ -195,9 +195,10 @@ export class AgentRunner {
     const outputThrottleMs = this.config.outputThrottleMs ?? 100;
     const logger = getLogger({ logFilePath: this.config.logFilePath });
     const retryContexts: IterationLogRetryContext[] = [];
+    const runState = { retryCount: 0 };
     let currentRetryContext: string | null = null;
 
-    while (AgentProcessManager.getRetryCount() <= maxRetries && !AgentProcessManager.isAborted()) {
+    while (runState.retryCount <= maxRetries && !AgentProcessManager.isAborted()) {
       const runAttemptResult = await this.runOnce({
         additionalContext: currentRetryContext,
         outputThrottleMs,
@@ -208,7 +209,7 @@ export class AgentRunner {
         const finalResult: AgentRunResult = {
           ...runAttemptResult,
           retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-          retryCount: AgentProcessManager.getRetryCount(),
+          retryCount: runState.retryCount,
         };
 
         if (this.config.emitEvents && !AgentProcessManager.isAborted()) {
@@ -223,7 +224,7 @@ export class AgentRunner {
             outputLength: runAttemptResult.output.length,
             outputPreview: runAttemptResult.output.slice(0, OUTPUT_PREVIEW_LENGTH),
             retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-            retryCount: AgentProcessManager.getRetryCount(),
+            retryCount: runState.retryCount,
           });
         }
 
@@ -260,12 +261,13 @@ export class AgentRunner {
           error: `Fatal error [${categorizedError.code}]: ${errorWithSuggestion}`,
           isFatal: true,
           retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-          retryCount: AgentProcessManager.getRetryCount(),
+          retryCount: runState.retryCount,
         };
       }
 
-      if (AgentProcessManager.getRetryCount() < maxRetries) {
-        const currentRetryCount = AgentProcessManager.incrementRetry();
+      if (runState.retryCount < maxRetries) {
+        runState.retryCount += 1;
+        const { retryCount: currentRetryCount } = runState;
         const delay = calculateRetryDelay(retryDelayMs, currentRetryCount - 1);
 
         let failureAnalysis: FailureAnalysis | null = null;
@@ -324,7 +326,7 @@ export class AgentRunner {
           {
             exitCode: runAttemptResult.exitCode,
             lastError: categorizedError.message,
-            retryCount: AgentProcessManager.getRetryCount(),
+            retryCount: runState.retryCount,
           },
         );
 
@@ -353,7 +355,7 @@ export class AgentRunner {
           error: errorMessage,
           isFatal: true,
           retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-          retryCount: AgentProcessManager.getRetryCount(),
+          retryCount: runState.retryCount,
         };
       }
     }
@@ -364,7 +366,7 @@ export class AgentRunner {
       isComplete: false,
       output: "",
       retryContexts: retryContexts.length > 0 ? retryContexts : undefined,
-      retryCount: AgentProcessManager.getRetryCount(),
+      retryCount: runState.retryCount,
       success: false,
     };
   }
@@ -424,11 +426,7 @@ export class AgentRunner {
               timeoutMs: agentTimeoutMs,
             });
 
-            const currentProcess = AgentProcessManager.getProcess();
-
-            if (currentProcess) {
-              currentProcess.kill();
-            }
+            AgentProcessManager.terminateProcess(agentProcess);
           }, agentTimeoutMs)
         : null;
 
@@ -438,18 +436,18 @@ export class AgentRunner {
             () => {
               const timeSinceLastActivity = Date.now() - lastActivityTime;
 
-              if (timeSinceLastActivity >= stuckThresholdMs) {
+              if (
+                !stuckTriggered &&
+                !timeoutTriggered &&
+                timeSinceLastActivity >= stuckThresholdMs
+              ) {
                 stuckTriggered = true;
                 logger.warn("Agent appears stuck (no output), killing process", {
                   stuckThresholdMs,
                   timeSinceLastActivityMs: timeSinceLastActivity,
                 });
 
-                const currentProcess = AgentProcessManager.getProcess();
-
-                if (currentProcess) {
-                  currentProcess.kill();
-                }
+                AgentProcessManager.terminateProcess(agentProcess);
               }
             },
             Math.min(stuckThresholdMs / STUCK_CHECK_INTERVAL_DIVISOR, MAX_STUCK_CHECK_INTERVAL_MS),
@@ -551,6 +549,8 @@ export class AgentRunner {
       }
     };
 
+    let exitCode: number;
+
     try {
       await Promise.all([readStdout(), readStderr()]);
 
@@ -558,6 +558,52 @@ export class AgentRunner {
         const parsedText = parseStreamJsonLine(lineBuffer);
 
         appendParsedText(parsedText);
+      }
+      if (streamState.error) {
+        const streamErrorMessage = createError(
+          ErrorCode.AGENT_STREAM_ERROR,
+          `Stream read error: ${streamState.error.message}`,
+          { originalError: streamState.error.message },
+        );
+
+        logger.logAgentError(streamErrorMessage.message, null);
+
+        return {
+          error: formatErrorCompact(streamErrorMessage),
+          exitCode: null,
+          isComplete: false,
+          output: parsedOutputChunks.join(""),
+          success: false,
+        };
+      }
+
+      try {
+        exitCode = await withTimeout(
+          agentProcess.exited,
+          PROCESS_EXIT_TIMEOUT_MS,
+          "Process exit wait timed out",
+        );
+      } catch (exitError) {
+        const hangError = createError(
+          ErrorCode.AGENT_PROCESS_HANG,
+          `Process did not exit cleanly: ${getErrorMessage(exitError)}`,
+        );
+
+        logger.error("Process exit wait failed", { error: getErrorMessage(exitError) });
+
+        try {
+          agentProcess.kill("SIGKILL");
+        } catch {
+          // Process may have already exited
+        }
+
+        return {
+          error: formatErrorCompact(hangError),
+          exitCode: null,
+          isComplete: false,
+          output: parsedOutputChunks.join(""),
+          success: false,
+        };
       }
     } finally {
       if (timeoutTimer) {
@@ -568,69 +614,11 @@ export class AgentRunner {
         clearInterval(stuckCheckInterval);
       }
 
-      try {
-        stdoutReader.releaseLock();
-      } catch {
-        // Reader lock may already be released
-      }
-
-      try {
-        stderrReader.releaseLock();
-      } catch {
-        // Reader lock may already be released
+      if (AgentProcessManager.getProcess() === agentProcess) {
+        AgentProcessManager.setProcess(null);
       }
 
       flushOutput();
-      AgentProcessManager.setProcess(null);
-    }
-
-    if (streamState.error) {
-      const streamErrorMessage = createError(
-        ErrorCode.AGENT_STREAM_ERROR,
-        `Stream read error: ${streamState.error.message}`,
-        { originalError: streamState.error.message },
-      );
-
-      logger.logAgentError(streamErrorMessage.message, null);
-
-      return {
-        error: formatErrorCompact(streamErrorMessage),
-        exitCode: null,
-        isComplete: false,
-        output: parsedOutputChunks.join(""),
-        success: false,
-      };
-    }
-
-    let exitCode: number | null = null;
-
-    try {
-      exitCode = await withTimeout(
-        agentProcess.exited,
-        PROCESS_EXIT_TIMEOUT_MS,
-        "Process exit wait timed out",
-      );
-    } catch (exitError) {
-      const hangError = createError(
-        ErrorCode.AGENT_PROCESS_HANG,
-        `Process did not exit cleanly: ${getErrorMessage(exitError)}`,
-      );
-
-      logger.error("Process exit wait failed", { error: getErrorMessage(exitError) });
-
-      try {
-        agentProcess.kill("SIGKILL");
-      } catch {
-        // Process may have already exited
-      }
-
-      return {
-        error: formatErrorCompact(hangError),
-        exitCode: null,
-        isComplete: false,
-        output: parsedOutputChunks.join(""),
-        success: false,
-      };
     }
 
     const isComplete = completionDetector.isComplete();
