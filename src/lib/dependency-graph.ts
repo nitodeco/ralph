@@ -149,91 +149,89 @@ interface CycleDetectionResult {
   cycleNodes: string[];
 }
 
+function traverseDependencies(prd: Prd, sortedTasks?: PrdTask[]): CycleDetectionResult {
+  const taskById = new Map<string, PrdTask>();
+  const visited = new Set<PrdTask>();
+  const active = new Set<PrdTask>();
+  const stack: { task: PrdTask; nextIndex: number }[] = [];
+
+  for (const task of prd.tasks) {
+    if (task.id) {
+      taskById.set(task.id, task);
+    }
+  }
+
+  for (const root of prd.tasks) {
+    if (visited.has(root)) {
+      continue;
+    }
+
+    stack.push({ task: root, nextIndex: 0 });
+    active.add(root);
+
+    while (stack.length) {
+      const maybeFrame = stack.at(-1);
+
+      if (!maybeFrame) {
+        break;
+      }
+
+      const { task, nextIndex } = maybeFrame;
+      const maybeId = task.dependsOn?.at(nextIndex);
+
+      if (maybeId === undefined) {
+        active.delete(task);
+        visited.add(task);
+        sortedTasks?.push(task);
+        stack.pop();
+        continue;
+      }
+
+      maybeFrame.nextIndex++;
+      const maybeDependency = taskById.get(maybeId);
+
+      if (!maybeDependency || visited.has(maybeDependency)) {
+        continue;
+      }
+
+      if (active.has(maybeDependency)) {
+        const start = stack.findIndex((frame) => frame.task === maybeDependency);
+
+        return {
+          hasCycle: true,
+          cycleNodes: [
+            ...stack.slice(start).map((frame) => frame.task.id ?? frame.task.title),
+            maybeId,
+          ],
+        };
+      }
+
+      active.add(maybeDependency);
+      stack.push({ task: maybeDependency, nextIndex: 0 });
+    }
+  }
+
+  return { hasCycle: false, cycleNodes: [] };
+}
+
 export function detectCycles(prd: Prd): CycleDetectionResult {
-  const graph = buildDependencyGraph(prd);
-  const visited = new Set<string>();
-  const recursionStack = new Set<string>();
-  const path: string[] = [];
-
-  function dfs(nodeId: string): CycleDetectionResult {
-    visited.add(nodeId);
-    recursionStack.add(nodeId);
-    path.push(nodeId);
-
-    const dependencies = graph.edges.get(nodeId) ?? new Set();
-
-    for (const dependencyId of dependencies) {
-      if (!visited.has(dependencyId)) {
-        const cycleResult = dfs(dependencyId);
-
-        if (cycleResult.hasCycle) {
-          return cycleResult;
-        }
-      } else if (recursionStack.has(dependencyId)) {
-        const cycleStartIndex = path.indexOf(dependencyId);
-        const cycleNodes = [...path.slice(cycleStartIndex), dependencyId];
-
-        return { cycleNodes, hasCycle: true };
-      }
-    }
-
-    path.pop();
-    recursionStack.delete(nodeId);
-
-    return { cycleNodes: [], hasCycle: false };
-  }
-
-  for (const nodeId of graph.nodes.keys()) {
-    if (!visited.has(nodeId)) {
-      const cycleResult = dfs(nodeId);
-
-      if (cycleResult.hasCycle) {
-        return cycleResult;
-      }
-    }
-  }
-
-  return { cycleNodes: [], hasCycle: false };
+  return traverseDependencies(prd);
 }
 
 export function getTopologicalOrder(prd: Prd): PrdTask[] {
-  const graph = buildDependencyGraph(prd);
-  const visited = new Set<string>();
   const sortedTasks: PrdTask[] = [];
 
-  function visit(nodeId: string): void {
-    if (visited.has(nodeId)) {
-      return;
-    }
-
-    visited.add(nodeId);
-
-    const dependencies = graph.edges.get(nodeId) ?? new Set();
-
-    for (const dependencyId of dependencies) {
-      visit(dependencyId);
-    }
-
-    const node = graph.nodes.get(nodeId);
-
-    if (node) {
-      sortedTasks.push(node.task);
-    }
-  }
-
-  for (const nodeId of graph.nodes.keys()) {
-    visit(nodeId);
-  }
-
-  return sortedTasks;
+  return traverseDependencies(prd, sortedTasks).hasCycle ? [] : sortedTasks;
 }
 
 export function getReadyTasks(prd: Prd): TaskWithDependencyInfo[] {
   return getAllTasksWithDependencyInfo(prd).filter(({ task, isReady }) => !task.done && isReady);
 }
 
-export function getAllTasksWithDependencyInfo(prd: Prd): TaskWithDependencyInfo[] {
-  const graph = buildDependencyGraph(prd);
+export function getAllTasksWithDependencyInfo(
+  prd: Prd,
+  graph = buildDependencyGraph(prd),
+): TaskWithDependencyInfo[] {
   const tasksWithInfo: TaskWithDependencyInfo[] = [];
 
   for (const [nodeId, node] of graph.nodes) {
@@ -268,8 +266,11 @@ export function getBlockedTasks(prd: Prd): TaskWithDependencyInfo[] {
   );
 }
 
-export function getDependents(prd: Prd, taskId: string): PrdTask[] {
-  const graph = buildDependencyGraph(prd);
+export function getDependents(
+  prd: Prd,
+  taskId: string,
+  graph = buildDependencyGraph(prd),
+): PrdTask[] {
   const dependents = graph.reverseEdges.get(taskId) ?? new Set();
   const dependentTasks: PrdTask[] = [];
 
@@ -284,8 +285,11 @@ export function getDependents(prd: Prd, taskId: string): PrdTask[] {
   return dependentTasks;
 }
 
-export function getDependencies(prd: Prd, taskId: string): PrdTask[] {
-  const graph = buildDependencyGraph(prd);
+export function getDependencies(
+  prd: Prd,
+  taskId: string,
+  graph = buildDependencyGraph(prd),
+): PrdTask[] {
   const dependencies = graph.edges.get(taskId) ?? new Set();
   const dependencyTasks: PrdTask[] = [];
 
@@ -301,28 +305,24 @@ export function getDependencies(prd: Prd, taskId: string): PrdTask[] {
 }
 
 export function getNextReadyTask(prd: Prd): TaskWithDependencyInfo | null {
-  const readyTasks = getReadyTasks(prd);
-
-  if (readyTasks.length === 0) {
-    return null;
-  }
-
-  const sortedByPriority = readyTasks.toSorted((a, b) => {
-    const priorityA = a.task.priority ?? Number.MAX_SAFE_INTEGER;
-    const priorityB = b.task.priority ?? Number.MAX_SAFE_INTEGER;
-
-    if (priorityA !== priorityB) {
-      return priorityA - priorityB;
+  return getReadyTasks(prd).reduce<TaskWithDependencyInfo | null>((maybeBest, candidate) => {
+    if (
+      !maybeBest ||
+      (candidate.task.priority ?? Number.MAX_SAFE_INTEGER) <
+        (maybeBest.task.priority ?? Number.MAX_SAFE_INTEGER)
+    ) {
+      return candidate;
     }
 
-    return a.index - b.index;
-  });
-
-  return sortedByPriority.at(0) ?? null;
+    return maybeBest;
+  }, null);
 }
 
-export function canExecuteTask(prd: Prd, taskId: string): { canExecute: boolean; reason?: string } {
-  const graph = buildDependencyGraph(prd);
+export function canExecuteTask(
+  prd: Prd,
+  taskId: string,
+  graph = buildDependencyGraph(prd),
+): { canExecute: boolean; reason?: string } {
   const node = graph.nodes.get(taskId);
 
   if (!node) {
