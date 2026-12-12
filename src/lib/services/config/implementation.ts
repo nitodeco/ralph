@@ -53,6 +53,29 @@ export function applyDefaults(config: Partial<RalphConfig>): RalphConfig {
   };
 }
 
+export function getProjectSettings(
+  globalConfig: RalphConfig,
+  project: Partial<RalphConfig>,
+): RalphConfig {
+  return applyDefaults({
+    ...globalConfig,
+    ...project,
+    memory: { ...globalConfig.memory, ...project.memory },
+    notifications: { ...globalConfig.notifications, ...project.notifications },
+    verification: {
+      ...CONFIG_DEFAULTS.verification,
+      ...globalConfig.verification,
+      ...project.verification,
+    },
+    technicalDebtReview: project.technicalDebtReview
+      ? { ...globalConfig.technicalDebtReview, ...project.technicalDebtReview }
+      : globalConfig.technicalDebtReview,
+    branchMode: project.branchMode
+      ? { ...globalConfig.branchMode, ...project.branchMode }
+      : globalConfig.branchMode,
+  });
+}
+
 function appendModelArgumentToCommand(agentType: AgentType, model: string | undefined): string[] {
   const baseCommand = [...AGENT_COMMANDS[agentType]];
 
@@ -130,7 +153,7 @@ export function createConfigService(): ConfigService {
         return globalConfig;
       }
 
-      cachedConfig = applyDefaults({ ...globalConfig, ...parsed });
+      cachedConfig = getProjectSettings(globalConfig, parsed);
 
       return cachedConfig;
     } catch {

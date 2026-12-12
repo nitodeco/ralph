@@ -15,75 +15,41 @@ export interface MemoryMonitorConfig {
 const DEFAULT_THRESHOLD_MB = 1024;
 const DEFAULT_CHECK_INTERVAL_MS = 10_000;
 
-let monitorInterval: ReturnType<typeof setInterval> | null = null;
-let isMonitoring = false;
-let currentConfig: MemoryMonitorConfig = {
-  checkIntervalMs: DEFAULT_CHECK_INTERVAL_MS,
-  thresholdMb: DEFAULT_THRESHOLD_MB,
-};
-
-function getMemoryUsageMb(): number {
-  const { rss } = process.memoryUsage();
-
-  return Math.round(rss / 1024 / 1024);
-}
-
-function startMonitoring(onThresholdExceeded: () => void): void {
-  if (isMonitoring) {
-    return;
-  }
-
-  isMonitoring = true;
-
-  monitorInterval = setInterval(() => {
-    const usageMb = getMemoryUsageMb();
-
-    if (usageMb >= currentConfig.thresholdMb) {
-      stopMonitoring();
-      onThresholdExceeded();
-    }
-  }, currentConfig.checkIntervalMs);
-}
-
-function stopMonitoring(): void {
-  if (monitorInterval !== null) {
-    clearInterval(monitorInterval);
-    monitorInterval = null;
-  }
-
-  isMonitoring = false;
-}
-
-function isMonitoringActive(): boolean {
-  return isMonitoring;
-}
-
-function setThresholdMb(mb: number): void {
-  currentConfig.thresholdMb = mb;
-}
-
-function getThresholdMb(): number {
-  return currentConfig.thresholdMb;
-}
-
 export function createMemoryMonitorService(
   config?: Partial<MemoryMonitorConfig>,
 ): MemoryMonitorService {
-  if (config) {
-    currentConfig = {
-      checkIntervalMs: config.checkIntervalMs ?? DEFAULT_CHECK_INTERVAL_MS,
-      thresholdMb: config.thresholdMb ?? DEFAULT_THRESHOLD_MB,
-    };
-  }
-
-  return {
-    getMemoryUsageMb,
-    getThresholdMb,
-    isActive: isMonitoringActive,
-    setThresholdMb,
-    start: startMonitoring,
-    stop: stopMonitoring,
+  const state: { timer: ReturnType<typeof setInterval> | null; thresholdMb: number } = {
+    timer: null,
+    thresholdMb: config?.thresholdMb ?? DEFAULT_THRESHOLD_MB,
   };
+  const service: MemoryMonitorService = {
+    getMemoryUsageMb: () => Math.round(process.memoryUsage().rss / 1_024 / 1_024),
+    getThresholdMb: () => state.thresholdMb,
+    isActive: () => state.timer !== null,
+    setThresholdMb(mb) {
+      state.thresholdMb = mb;
+    },
+    start(onThresholdExceeded) {
+      if (state.timer !== null) {
+        return;
+      }
+
+      state.timer = setInterval(() => {
+        if (service.getMemoryUsageMb() >= state.thresholdMb) {
+          service.stop();
+          onThresholdExceeded();
+        }
+      }, config?.checkIntervalMs ?? DEFAULT_CHECK_INTERVAL_MS);
+    },
+    stop() {
+      if (state.timer !== null) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    },
+  };
+
+  return service;
 }
 
 export const MEMORY_MONITOR_DEFAULTS = {
