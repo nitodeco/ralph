@@ -1,4 +1,4 @@
-import { resolveTaskIndex } from "./task-identifier.ts";
+import { requirePrd, requireTask, requireDependencyTarget } from "./task-lookup.ts";
 import {
   type DependencyError,
   buildDependencyGraph,
@@ -12,7 +12,6 @@ import {
   validateDependencies,
 } from "@/lib/dependency-graph.ts";
 import { ErrorCode, createError, formatError } from "@/lib/errors.ts";
-import { getPrdService } from "@/lib/services/index.ts";
 import type { PrdTask } from "@/types.ts";
 
 interface DependencyErrorJsonOutput {
@@ -126,61 +125,6 @@ interface DependencyRemoveJsonOutput {
   remainingDependencies: string[];
 }
 
-function handlePrdNotFound(jsonOutput: boolean): void {
-  const error = createError(ErrorCode.PRD_NOT_FOUND, "No PRD found");
-
-  if (jsonOutput) {
-    const output: DependencyErrorJsonOutput = {
-      code: error.code,
-      error: error.message,
-      suggestion: error.suggestion,
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-  } else {
-    console.error(formatError(error));
-  }
-
-  process.exit(1);
-}
-
-function handleTaskNotFound(identifier: string, jsonOutput: boolean): void {
-  const error = createError(ErrorCode.PRD_TASK_NOT_FOUND, `Task not found: "${identifier}"`);
-
-  if (jsonOutput) {
-    const output: DependencyErrorJsonOutput = {
-      code: error.code,
-      error: error.message,
-      suggestion: error.suggestion,
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-  } else {
-    console.error(formatError(error));
-  }
-
-  process.exit(1);
-}
-
-function handleMissingIdentifier(jsonOutput: boolean): void {
-  const error = createError(ErrorCode.PRD_TASK_NOT_FOUND, "Task identifier is required");
-
-  if (jsonOutput) {
-    const output: DependencyErrorJsonOutput = {
-      code: error.code,
-      error: error.message,
-      suggestion: "Provide a task number (1-based), task title, or task id",
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-  } else {
-    console.error("\x1b[31mError:\x1b[0m Task identifier is required");
-    console.log("\nUsage: ralph dependency show <task-number|task-title|task-id>");
-  }
-
-  process.exit(1);
-}
-
 function getTaskIdentifier(task: PrdTask, index: number): string {
   return task.id ?? `__index_${index}`;
 }
@@ -198,13 +142,7 @@ function formatDependencyError(error: DependencyError): string {
 }
 
 export function printDependencyGraph(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const graph = buildDependencyGraph(prd);
   const tasksWithInfo = getAllTasksWithDependencyInfo(prd, graph);
@@ -280,13 +218,7 @@ export function printDependencyGraph(jsonOutput: boolean): void {
 }
 
 export function printDependencyValidate(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const validationResult = validateDependencies(prd);
 
@@ -324,13 +256,7 @@ export function printDependencyValidate(jsonOutput: boolean): void {
 }
 
 export function printDependencyReady(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const readyTasks = getReadyTasks(prd);
 
@@ -369,13 +295,7 @@ export function printDependencyReady(jsonOutput: boolean): void {
 }
 
 export function printDependencyBlocked(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const blockedTasks = getBlockedTasks(prd);
 
@@ -412,13 +332,7 @@ export function printDependencyBlocked(jsonOutput: boolean): void {
 }
 
 export function printDependencyOrder(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const parallelGroups = getParallelExecutionGroups(prd);
   const totalTasks = parallelGroups.reduce<number>((total, group) => total + group.length, 0);
@@ -475,35 +389,7 @@ export function printDependencyOrder(jsonOutput: boolean): void {
 }
 
 export function printDependencyShow(identifier: string, jsonOutput: boolean): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier, true);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { prd, task, taskIndex } = requireTask(identifier, jsonOutput, "dependency");
 
   const taskId = getTaskIdentifier(task, taskIndex);
   const graph = buildDependencyGraph(prd);
@@ -618,36 +504,7 @@ export function handleDependencySet(
   dependencies: string[],
   jsonOutput: boolean,
 ): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier, true);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { prd, prdService, task, taskIndex } = requireTask(identifier, jsonOutput, "dependency");
 
   if (!task.id && dependencies.length > 0) {
     const error = createError(
@@ -736,55 +593,12 @@ export function handleDependencyAdd(
   dependencyId: string,
   jsonOutput: boolean,
 ): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  if (!dependencyId.trim()) {
-    const error = createError(ErrorCode.INVALID_INPUT, "Dependency ID is required");
-
-    if (jsonOutput) {
-      const output: DependencyErrorJsonOutput = {
-        code: error.code,
-        error: error.message,
-        suggestion: "Provide a task ID to add as a dependency",
-      };
-
-      console.log(JSON.stringify(output, null, 2));
-    } else {
-      console.error("\x1b[31mError:\x1b[0m Dependency ID is required");
-      console.log("\nUsage: ralph dependency add <task> <dependency-id>");
-    }
-
-    process.exit(1);
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier, true);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { prd, prdService, task, taskIndex } = requireDependencyTarget(
+    identifier,
+    dependencyId,
+    jsonOutput,
+    "add",
+  );
 
   if (!task.id) {
     const error = createError(
@@ -890,55 +704,12 @@ export function handleDependencyRemove(
   dependencyId: string,
   jsonOutput: boolean,
 ): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  if (!dependencyId.trim()) {
-    const error = createError(ErrorCode.INVALID_INPUT, "Dependency ID is required");
-
-    if (jsonOutput) {
-      const output: DependencyErrorJsonOutput = {
-        code: error.code,
-        error: error.message,
-        suggestion: "Provide a dependency ID to remove",
-      };
-
-      console.log(JSON.stringify(output, null, 2));
-    } else {
-      console.error("\x1b[31mError:\x1b[0m Dependency ID is required");
-      console.log("\nUsage: ralph dependency remove <task> <dependency-id>");
-    }
-
-    process.exit(1);
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier, true);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { prd, prdService, task, taskIndex } = requireDependencyTarget(
+    identifier,
+    dependencyId,
+    jsonOutput,
+    "remove",
+  );
 
   const existingDeps = task.dependsOn ?? [];
 

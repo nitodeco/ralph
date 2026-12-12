@@ -1,6 +1,4 @@
-import { resolveTaskIndex } from "./task-identifier.ts";
-import { ErrorCode, createError, formatError } from "@/lib/errors.ts";
-import { getPrdService } from "@/lib/services/index.ts";
+import { requirePrd, requireTask } from "./task-lookup.ts";
 import type { Prd, PrdTask, TaskAddOptions, TaskEditOptions } from "@/types.ts";
 
 interface TaskInfo {
@@ -45,69 +43,8 @@ function formatTaskStatus(task: { title: string; done: boolean }, index: number)
   return `${dimStyle}${statusIcon} [${index + 1}] ${task.title} (${statusLabel})${resetStyle}`;
 }
 
-function handlePrdNotFound(jsonOutput: boolean): void {
-  const error = createError(ErrorCode.PRD_NOT_FOUND, "No PRD found");
-
-  if (jsonOutput) {
-    const output: TaskErrorJsonOutput = {
-      code: error.code,
-      error: error.message,
-      suggestion: error.suggestion,
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-  } else {
-    console.error(formatError(error));
-  }
-
-  process.exit(1);
-}
-
-function handleTaskNotFound(identifier: string, jsonOutput: boolean): void {
-  const error = createError(ErrorCode.PRD_TASK_NOT_FOUND, `Task not found: "${identifier}"`);
-
-  if (jsonOutput) {
-    const output: TaskErrorJsonOutput = {
-      code: error.code,
-      error: error.message,
-      suggestion: error.suggestion,
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-  } else {
-    console.error(formatError(error));
-  }
-
-  process.exit(1);
-}
-
-function handleMissingIdentifier(jsonOutput: boolean): void {
-  const error = createError(ErrorCode.PRD_TASK_NOT_FOUND, "Task identifier is required");
-
-  if (jsonOutput) {
-    const output: TaskErrorJsonOutput = {
-      code: error.code,
-      error: error.message,
-      suggestion: "Provide a task number (1-based) or task title",
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-  } else {
-    console.error("\x1b[31mError:\x1b[0m Task identifier is required");
-    console.log("\nUsage: ralph task done <task-number|task-title>");
-  }
-
-  process.exit(1);
-}
-
 export function printTaskList(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const completedCount = prd.tasks.filter((task) => task.done).length;
   const pendingCount = prd.tasks.length - completedCount;
@@ -148,13 +85,7 @@ export function printTaskList(jsonOutput: boolean): void {
 }
 
 export function printCurrentTask(jsonOutput: boolean): void {
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd } = requirePrd(jsonOutput);
 
   const nextPendingIndex = prd.tasks.findIndex((task) => !task.done);
   const isAllComplete = nextPendingIndex === -1;
@@ -189,44 +120,16 @@ export function printCurrentTask(jsonOutput: boolean): void {
   }
 }
 
-export function handleTaskDone(identifier: string, jsonOutput: boolean): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+function setTaskStatus(identifier: string, jsonOutput: boolean, isDone: boolean): void {
+  const { prd, prdService, task, taskIndex } = requireTask(identifier, jsonOutput);
 
   const previousStatus = task.done ? "done" : "pending";
-  const isNoChange = task.done;
+  const status = isDone ? "done" : "pending";
+  const isNoChange = task.done === isDone;
 
-  if (!task.done) {
+  if (!isNoChange) {
     const updatedTasks = prd.tasks.map((currentTask, index) =>
-      index === taskIndex ? { ...currentTask, done: true } : currentTask,
+      index === taskIndex ? { ...currentTask, done: isDone } : currentTask,
     );
 
     prdService.save({ ...prd, tasks: updatedTasks });
@@ -238,7 +141,7 @@ export function handleTaskDone(identifier: string, jsonOutput: boolean): void {
       success: true,
       task: {
         index: taskIndex + 1,
-        status: "done",
+        status,
         title: task.title,
       },
       ...(isNoChange && { noChange: true }),
@@ -250,77 +153,19 @@ export function handleTaskDone(identifier: string, jsonOutput: boolean): void {
   }
 
   if (isNoChange) {
-    console.log(`Task [${taskIndex + 1}] "${task.title}" was already done`);
+    console.log(`Task [${taskIndex + 1}] "${task.title}" was already ${status}`);
   } else {
-    console.log(`\x1b[32m✓\x1b[0m Marked task [${taskIndex + 1}] "${task.title}" as done`);
+    const icon = isDone ? "\x1b[32m✓" : "\x1b[33m○";
+    console.log(`${icon}\x1b[0m Marked task [${taskIndex + 1}] "${task.title}" as ${status}`);
   }
 }
 
+export function handleTaskDone(identifier: string, jsonOutput: boolean): void {
+  setTaskStatus(identifier, jsonOutput, true);
+}
+
 export function handleTaskUndone(identifier: string, jsonOutput: boolean): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const previousStatus = task.done ? "done" : "pending";
-  const isNoChange = !task.done;
-
-  if (task.done) {
-    const updatedTasks = prd.tasks.map((currentTask, index) =>
-      index === taskIndex ? { ...currentTask, done: false } : currentTask,
-    );
-
-    prdService.save({ ...prd, tasks: updatedTasks });
-  }
-
-  if (jsonOutput) {
-    const output: TaskDoneJsonOutput = {
-      previousStatus,
-      success: true,
-      task: {
-        index: taskIndex + 1,
-        status: "pending",
-        title: task.title,
-      },
-      ...(isNoChange && { noChange: true }),
-    };
-
-    console.log(JSON.stringify(output, null, 2));
-
-    return;
-  }
-
-  if (isNoChange) {
-    console.log(`Task [${taskIndex + 1}] "${task.title}" was already pending`);
-  } else {
-    console.log(`\x1b[33m○\x1b[0m Marked task [${taskIndex + 1}] "${task.title}" as pending`);
-  }
+  setTaskStatus(identifier, jsonOutput, false);
 }
 
 interface TaskStdinInput {
@@ -473,14 +318,7 @@ export async function handleTaskAdd(options: TaskAddOptions, jsonOutput: boolean
     process.exit(1);
   }
 
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
+  const { prd, prdService } = requirePrd(jsonOutput);
 
   const newTask: PrdTask = {
     description,
@@ -530,36 +368,7 @@ export async function handleTaskEdit(
   options: TaskEditOptions,
   jsonOutput: boolean,
 ): Promise<void> {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const existingTask = prd.tasks.at(taskIndex);
-
-  if (!existingTask) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { prd, prdService, task: existingTask, taskIndex } = requireTask(identifier, jsonOutput);
 
   let newTitle: string | undefined = options.title;
   let newDescription: string | undefined = options.description;
@@ -650,36 +459,7 @@ interface TaskRemoveJsonOutput {
 }
 
 export function handleTaskRemove(identifier: string, jsonOutput: boolean): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prdService = getPrdService();
-  const prd = prdService.get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { prd, prdService, task, taskIndex } = requireTask(identifier, jsonOutput);
 
   const updatedTasks = prd.tasks.filter((_, index) => index !== taskIndex);
 
@@ -712,35 +492,7 @@ interface TaskShowJsonOutput {
 }
 
 export function printTaskShow(identifier: string, jsonOutput: boolean): void {
-  if (!identifier.trim()) {
-    handleMissingIdentifier(jsonOutput);
-
-    return;
-  }
-
-  const prd = getPrdService().get();
-
-  if (!prd) {
-    handlePrdNotFound(jsonOutput);
-
-    return;
-  }
-
-  const taskIndex = resolveTaskIndex(prd, identifier);
-
-  if (taskIndex === null) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
-
-  const task = prd.tasks.at(taskIndex);
-
-  if (!task) {
-    handleTaskNotFound(identifier, jsonOutput);
-
-    return;
-  }
+  const { task, taskIndex } = requireTask(identifier, jsonOutput);
 
   if (jsonOutput) {
     const output: TaskShowJsonOutput = {
