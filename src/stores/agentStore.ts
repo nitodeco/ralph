@@ -107,6 +107,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     const isInGitRepo = isGitRepository();
     const prompt = buildPrompt({ instructions, isGitRepository: isInGitRepo, specificTask });
 
+    const retry: { timer?: ReturnType<typeof setTimeout> } = {};
     const agentRunner = new AgentRunner({
       agentType: config.agent,
       model: config.model,
@@ -122,8 +123,10 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
           retryCount: count,
           output: "",
         });
-        setTimeout(() => {
-          set({ isRetrying: false });
+        retry.timer = setTimeout(() => {
+          if (!agentRunner.isAborted()) {
+            set({ isRetrying: false });
+          }
         }, delay);
       },
       outputThrottleMs: OUTPUT_THROTTLE_MS,
@@ -142,15 +145,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     try {
       const agentRunResult = await agentRunner.run(prompt);
 
-      if (AgentProcessManager.isAborted()) {
-        set({
-          exitCode: agentRunResult.exitCode,
-          isComplete: agentRunResult.isComplete,
-          isRetrying: false,
-          isStreaming: false,
-          retryCount: agentRunResult.retryCount,
-        });
-
+      if (agentRunner.isAborted()) {
         return;
       }
 
@@ -163,6 +158,10 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
         retryCount: agentRunResult.retryCount,
       });
     } catch (error) {
+      if (agentRunner.isAborted()) {
+        return;
+      }
+
       const errorMessage = getErrorMessage(error);
 
       logger.error("Unexpected error during agent execution", { error: errorMessage });
@@ -173,14 +172,19 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
       });
     } finally {
       clearInterval(gitStatsInterval);
-      getAgentStoreDependencies().setPhase("idle");
-      AgentProcessManager.setProcess(null);
+      clearTimeout(retry.timer);
+
+      if (!agentRunner.isAborted()) {
+        dependencies.setPhase("idle");
+      }
     }
   },
 
   stop: () => {
     AgentProcessManager.kill();
+    getAgentStoreDependencies().setPhase("idle");
     set({
+      isRetrying: false,
       isStreaming: false,
     });
   },

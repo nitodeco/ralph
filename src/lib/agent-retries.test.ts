@@ -57,3 +57,41 @@ test("closing output pipes before exiting does not terminate a successful agent"
     exitCode: 0,
   });
 });
+
+test("reset during retry cancels the old wait without touching a replacement run", async () => {
+  AGENT_COMMANDS.cursor = [process.execPath, "-e", "process.exit(1)"];
+  const runner = new AgentRunner({
+    ...runnerOptions,
+    retryDelayMs: 60_000,
+    onRetry: () => AgentProcessManager.reset(),
+  });
+
+  expect(await runner.run("fixture")).toMatchObject({ success: false, retryCount: 1 });
+  runner.abort();
+  expect(AgentProcessManager.isAborted()).toBeFalse();
+});
+
+test("reset preserves escalation for an agent that ignores termination", async () => {
+  const child = Bun.spawn(
+    [
+      process.execPath,
+      "-e",
+      'process.on("SIGTERM", () => {}); console.log("ready"); setInterval(() => {}, 1000)',
+    ],
+    { stdout: "pipe" },
+  );
+
+  try {
+    await child.stdout.getReader().read();
+    AgentProcessManager.setProcess(child);
+    AgentProcessManager.setAborted(true);
+    AgentProcessManager.setAborted(false);
+    expect(AgentProcessManager.isAborted()).toBeFalse();
+    AgentProcessManager.kill();
+    AgentProcessManager.reset();
+    await child.exited;
+    expect(child.signalCode).toBe("SIGKILL");
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
