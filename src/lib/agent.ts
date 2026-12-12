@@ -93,7 +93,7 @@ export function runAgentWithPrompt({
           break;
         }
 
-        const text = decoder.decode(value);
+        const text = decoder.decode(value, { stream: true });
 
         lineBuffer += text;
 
@@ -114,6 +114,8 @@ export function runAgentWithPrompt({
         }
       }
 
+      lineBuffer += decoder.decode();
+
       if (lineBuffer && !isAborted) {
         const parsedText = parseStreamJsonLine(lineBuffer);
 
@@ -126,10 +128,14 @@ export function runAgentWithPrompt({
         }
       }
 
-      await agentProcess.exited;
+      const exitCode = await agentProcess.exited;
 
       if (isAborted) {
         throw new Error("Agent generation was cancelled");
+      }
+
+      if (exitCode !== 0) {
+        throw new Error(`Agent exited with code ${exitCode}`);
       }
     } finally {
       clearForceKillTimeout();
@@ -400,7 +406,8 @@ export class AgentRunner {
 
     const stdoutReader = agentProcess.stdout.getReader();
     const stderrReader = agentProcess.stderr.getReader();
-    const decoder = new TextDecoder();
+    const stdoutDecoder = new TextDecoder();
+    const stderrDecoder = new TextDecoder();
     const completionDetector = createCompletionDetector(COMPLETION_MARKER);
     const parsedOutputChunks: string[] = [];
     let stderrOutput = "";
@@ -454,19 +461,6 @@ export class AgentRunner {
           )
         : null;
 
-    const safeDecodeText = (value: Uint8Array): string => {
-      try {
-        return decoder.decode(value);
-      } catch (decodeError) {
-        logger.warn("Failed to decode stream data, using lossy decoding", {
-          byteLength: value.length,
-          error: getErrorMessage(decodeError),
-        });
-
-        return decoder.decode(value, { stream: true });
-      }
-    };
-
     const safeCallOutputHandler = (output: string): void => {
       try {
         throttledSetOutput(output);
@@ -484,6 +478,7 @@ export class AgentRunner {
         return;
       }
 
+      completionDetector.feed(parsedText);
       lastParsedText = parsedText;
       parsedOutputChunks.push(parsedText);
       safeCallOutputHandler(parsedText);
@@ -499,10 +494,7 @@ export class AgentRunner {
           }
 
           updateLastActivity();
-          const text = safeDecodeText(value);
-
-          completionDetector.feed(text);
-          lineBuffer += text;
+          lineBuffer += stdoutDecoder.decode(value, { stream: true });
 
           const lines = lineBuffer.split("\n");
 
@@ -536,7 +528,7 @@ export class AgentRunner {
           }
 
           updateLastActivity();
-          stderrOutput += safeDecodeText(value);
+          stderrOutput += stderrDecoder.decode(value, { stream: true });
         }
       } catch (error) {
         logger.warn("Error reading stderr stream", { error: getErrorMessage(error) });
@@ -553,6 +545,8 @@ export class AgentRunner {
 
     try {
       await Promise.all([readStdout(), readStderr()]);
+      lineBuffer += stdoutDecoder.decode();
+      stderrOutput += stderrDecoder.decode();
 
       if (lineBuffer && !AgentProcessManager.isAborted()) {
         const parsedText = parseStreamJsonLine(lineBuffer);

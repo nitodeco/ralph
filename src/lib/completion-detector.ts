@@ -5,42 +5,29 @@ export interface CompletionDetector {
 }
 
 export function createCompletionDetector(marker: string): CompletionDetector {
-  const markerLength = marker.length;
-  const ringBuffer: string[] = [];
-  let isFound = false;
-  let tailChars = "";
+  const overlapLength = Math.max(0, marker.length - 1);
+  const state = { isFound: false, tail: "" };
 
-  const feed = (chunk: string): void => {
-    if (isFound) {
-      return;
-    }
-
-    const combined = tailChars + chunk;
-
-    for (const char of combined) {
-      ringBuffer.push(char);
-
-      if (ringBuffer.length > markerLength) {
-        ringBuffer.shift();
-      }
-
-      if (ringBuffer.length === markerLength && ringBuffer.join("") === marker) {
-        isFound = true;
-
+  return {
+    feed(chunk) {
+      if (state.isFound || !chunk || !marker) {
         return;
       }
-    }
 
-    tailChars = combined.slice(-(markerLength - 1));
+      state.isFound =
+        chunk.includes(marker) || (state.tail + chunk.slice(0, overlapLength)).includes(marker);
+
+      if (!state.isFound && overlapLength > 0) {
+        state.tail =
+          chunk.length >= overlapLength
+            ? chunk.slice(-overlapLength)
+            : (state.tail + chunk).slice(-overlapLength);
+      }
+    },
+    isComplete: () => state.isFound,
+    reset() {
+      state.isFound = false;
+      state.tail = "";
+    },
   };
-
-  const isComplete = (): boolean => isFound;
-
-  const reset = (): void => {
-    ringBuffer.length = 0;
-    isFound = false;
-    tailChars = "";
-  };
-
-  return { feed, isComplete, reset };
 }
