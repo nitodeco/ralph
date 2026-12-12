@@ -435,6 +435,17 @@ describe("orchestrator parallel execution", () => {
       expect(result.groupIndex).toBe(0);
       expect(result.tasks.length).toBeGreaterThan(0);
       expect(result.tasks.length).toBeLessThanOrEqual(2);
+
+      getOrchestrator().recordParallelTaskComplete("task-1", "Task 1", true);
+      expect(
+        getOrchestrator().recordParallelTaskComplete("task-1", "Task 1", false).groupComplete,
+      ).toBe(false);
+      expect(getOrchestrator().startNextParallelGroup().started).toBe(false);
+      getOrchestrator().recordParallelTaskComplete("task-2", "Task 2", true);
+
+      expect(getOrchestrator().startNextParallelGroup().tasks).toEqual(prd.tasks.slice(2));
+      getOrchestrator().recordParallelTaskComplete("task-3", "Task 3", true);
+      expect(getOrchestrator().startNextParallelGroup().started).toBe(false);
     });
 
     test("returns false when no more groups available", () => {
