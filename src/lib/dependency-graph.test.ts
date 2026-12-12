@@ -1,3 +1,4 @@
+import { detectCycles, getTopologicalOrder } from "./dependency-graph.ts";
 import { expect, test } from "bun:test";
 import {
   getParallelExecutionGroups,
@@ -41,4 +42,23 @@ test("cycles do not enter execution order", () => {
   expect(
     getExecutionOrder({ project: "fixture", tasks: [task("one", ["two"]), task("two", ["one"])] }),
   ).toEqual([]);
+});
+
+test("deep dependency chains and cycles do not overflow the call stack", () => {
+  const depth = 50_000;
+  const tasks = Array.from({ length: depth }, (_, index) =>
+    task(String(index), index + 1 < depth ? [String(index + 1)] : []),
+  );
+  const prd = { project: "fixture", tasks };
+  expect(detectCycles(prd).hasCycle).toBe(false);
+  const ordered = getTopologicalOrder(prd);
+  expect(ordered).toHaveLength(depth);
+  expect(ordered.at(0)).toBe(tasks.at(-1));
+  tasks.at(-1)?.dependsOn.push(String(depth - 2));
+  expect(detectCycles(prd).cycleNodes).toEqual([
+    String(depth - 2),
+    String(depth - 1),
+    String(depth - 2),
+  ]);
+  expect(getTopologicalOrder(prd)).toEqual([]);
 });

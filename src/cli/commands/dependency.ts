@@ -206,9 +206,9 @@ export function printDependencyGraph(jsonOutput: boolean): void {
   }
 
   const graph = buildDependencyGraph(prd);
-  const tasksWithInfo = getAllTasksWithDependencyInfo(prd);
-  const readyTasks = getReadyTasks(prd);
-  const blockedTasks = getBlockedTasks(prd);
+  const tasksWithInfo = getAllTasksWithDependencyInfo(prd, graph);
+  const readyTasks = tasksWithInfo.filter(({ task, isReady }) => !task.done && isReady);
+  const blockedTasks = tasksWithInfo.filter(({ task, isReady }) => !task.done && !isReady);
 
   const tasksWithDependencies = prd.tasks.filter(
     (task) => task.dependsOn && task.dependsOn.length > 0,
@@ -504,10 +504,11 @@ export function printDependencyShow(identifier: string, jsonOutput: boolean): vo
   }
 
   const taskId = getTaskIdentifier(task, taskIndex);
-  const dependencies = getDependencies(prd, taskId);
-  const dependents = getDependents(prd, taskId);
-  const canExecute = canExecuteTask(prd, taskId);
-  const tasksWithInfo = getAllTasksWithDependencyInfo(prd);
+  const graph = buildDependencyGraph(prd);
+  const dependencies = getDependencies(prd, taskId, graph);
+  const dependents = getDependents(prd, taskId, graph);
+  const canExecute = canExecuteTask(prd, taskId, graph);
+  const tasksWithInfo = getAllTasksWithDependencyInfo(prd, graph);
   const taskInfo = tasksWithInfo.find((info) => info.index === taskIndex);
 
   if (jsonOutput) {
