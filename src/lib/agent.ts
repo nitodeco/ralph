@@ -1,3 +1,5 @@
+import { OutputBuffer } from "./output-buffer.ts";
+import { DEFAULT_MAX_OUTPUT_BUFFER_BYTES } from "./services/config/constants.ts";
 import { parseStreamJsonLine } from "@/lib/agent-stream.ts";
 import { DEFAULTS } from "@/lib/constants/defaults.ts";
 import {
@@ -168,6 +170,7 @@ export interface AgentRunnerConfig {
   retryDelayMs?: number;
   retryWithContext?: boolean;
   outputThrottleMs?: number;
+  maxOutputBufferBytes?: number;
   logFilePath?: string;
   onOutput: (output: string) => void;
   onRetry?: (count: number, max: number, delay: number, reason: string) => void;
@@ -409,8 +412,9 @@ export class AgentRunner {
     const stdoutDecoder = new TextDecoder();
     const stderrDecoder = new TextDecoder();
     const completionDetector = createCompletionDetector(COMPLETION_MARKER);
-    const parsedOutputChunks: string[] = [];
-    let stderrOutput = "";
+    const limitInBytes = this.config.maxOutputBufferBytes ?? DEFAULT_MAX_OUTPUT_BUFFER_BYTES;
+    const stdoutOutput = new OutputBuffer(limitInBytes);
+    const stderrOutput = new OutputBuffer(limitInBytes);
     let lineBuffer = "";
     let lastParsedText = "";
 
@@ -479,8 +483,8 @@ export class AgentRunner {
       }
 
       completionDetector.feed(parsedText);
-      lastParsedText = parsedText;
-      parsedOutputChunks.push(parsedText);
+      lastParsedText = parsedText.length <= limitInBytes ? parsedText : "";
+      stdoutOutput.append(parsedText);
       safeCallOutputHandler(parsedText);
     };
 
@@ -528,7 +532,7 @@ export class AgentRunner {
           }
 
           updateLastActivity();
-          stderrOutput += stderrDecoder.decode(value, { stream: true });
+          stderrOutput.append(stderrDecoder.decode(value, { stream: true }));
         }
       } catch (error) {
         logger.warn("Error reading stderr stream", { error: getErrorMessage(error) });
@@ -546,7 +550,7 @@ export class AgentRunner {
     try {
       await Promise.all([readStdout(), readStderr()]);
       lineBuffer += stdoutDecoder.decode();
-      stderrOutput += stderrDecoder.decode();
+      stderrOutput.append(stderrDecoder.decode());
 
       if (lineBuffer && !AgentProcessManager.isAborted()) {
         const parsedText = parseStreamJsonLine(lineBuffer);
@@ -566,7 +570,7 @@ export class AgentRunner {
           error: formatErrorCompact(streamErrorMessage),
           exitCode: null,
           isComplete: false,
-          output: parsedOutputChunks.join(""),
+          output: stdoutOutput.toString(),
           success: false,
         };
       }
@@ -595,7 +599,7 @@ export class AgentRunner {
           error: formatErrorCompact(hangError),
           exitCode: null,
           isComplete: false,
-          output: parsedOutputChunks.join(""),
+          output: stdoutOutput.toString(),
           success: false,
         };
       }
@@ -626,7 +630,7 @@ export class AgentRunner {
         error: errorMessage,
         exitCode,
         isComplete: false,
-        output: parsedOutputChunks.join(""),
+        output: stdoutOutput.toString(),
         success: false,
       };
     }
@@ -640,13 +644,13 @@ export class AgentRunner {
         error: errorMessage,
         exitCode,
         isComplete: false,
-        output: parsedOutputChunks.join(""),
+        output: stdoutOutput.toString(),
         success: false,
       };
     }
 
     if (exitCode !== 0 && !isComplete) {
-      const errorMessage = stderrOutput || `Agent exited with code ${exitCode}`;
+      const errorMessage = stderrOutput.toString() || `Agent exited with code ${exitCode}`;
 
       logger.logAgentError(errorMessage, exitCode);
 
@@ -654,14 +658,14 @@ export class AgentRunner {
         error: errorMessage,
         exitCode,
         isComplete,
-        output: parsedOutputChunks.join(""),
+        output: stdoutOutput.toString(),
         success: false,
       };
     }
 
     logger.logAgentComplete(exitCode, isComplete);
 
-    return { exitCode, isComplete, output: parsedOutputChunks.join(""), success: true };
+    return { exitCode, isComplete, output: stdoutOutput.toString(), success: true };
   }
 
   abort(): void {

@@ -61,3 +61,16 @@ test("chunk overlap cannot manufacture a repeated marker", () => {
   detector.feed("x");
   expect(detector.isComplete()).toBe(false);
 });
+
+test("the runner detects completion before truncating its retained output", async () => {
+  AGENT_COMMANDS.codex = ["/bin/echo"];
+  const result = await new AgentRunner({
+    agentType: "codex",
+    onOutput: () => {},
+    maxRetries: 0,
+    maxOutputBufferBytes: 100,
+  }).run("a".repeat(200) + "<promise>COMPLETE</promise>" + "b".repeat(200));
+  expect(result.isComplete).toBe(true);
+  expect(Buffer.byteLength(result.output)).toBe(100);
+  expect(result.output).not.toContain("COMPLETE");
+});
