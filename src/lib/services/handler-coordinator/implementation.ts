@@ -119,6 +119,10 @@ export function createHandlerCoordinator(): HandlerCoordinator {
       try {
         const verificationResult = await verificationHandler.run(verificationConfig);
 
+        if (verificationHandler?.getLastResult() !== verificationResult) {
+          return;
+        }
+
         if (!verificationResult.passed) {
           const config = currentConfig?.config ?? getConfigService().get();
           const reloadedPrd = prdService.reload();
@@ -134,6 +138,10 @@ export function createHandlerCoordinator(): HandlerCoordinator {
           return;
         }
       } catch (verificationError) {
+        if (verificationError instanceof Error && verificationError.name === "AbortError") {
+          return;
+        }
+
         const config = currentConfig?.config ?? getConfigService().get();
         const logger = getLogger({ logFilePath: config.logFilePath });
 
@@ -168,6 +176,7 @@ export function createHandlerCoordinator(): HandlerCoordinator {
   }
 
   return {
+    cancelVerification: () => verificationHandler?.reset(),
     cleanup,
     getIsVerifying,
     initialize,

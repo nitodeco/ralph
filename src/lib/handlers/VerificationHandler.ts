@@ -9,7 +9,7 @@ export interface VerificationHandlerOptions {
 
 export class VerificationHandler implements Handler {
   private lastResult: VerificationResult | null = null;
-  private isRunning = false;
+  private maybeController?: AbortController;
   private onStateChange: VerificationStateCallback;
 
   constructor(options: VerificationHandlerOptions) {
@@ -18,7 +18,11 @@ export class VerificationHandler implements Handler {
 
   reset(): void {
     this.lastResult = null;
-    this.isRunning = false;
+    if (this.maybeController) {
+      this.maybeController.abort();
+      delete this.maybeController;
+      this.onStateChange(false, null);
+    }
   }
 
   getLastResult(): VerificationResult | null {
@@ -26,17 +30,20 @@ export class VerificationHandler implements Handler {
   }
 
   getIsRunning(): boolean {
-    return this.isRunning;
+    return this.maybeController !== undefined;
   }
 
   async run(config: VerificationConfig): Promise<VerificationResult> {
-    this.isRunning = true;
+    this.reset();
+    const controller = new AbortController();
+    this.maybeController = controller;
     this.onStateChange(true, null);
 
-    const verificationResult = await runVerification(config);
+    const verificationResult = await runVerification(config, controller.signal);
+    controller.signal.throwIfAborted();
 
     this.lastResult = verificationResult;
-    this.isRunning = false;
+    delete this.maybeController;
     this.onStateChange(false, verificationResult);
     appendProgress(formatVerificationResult(verificationResult));
 

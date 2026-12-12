@@ -840,6 +840,7 @@ function createMockHandlerCoordinator(
   overrides: Partial<HandlerCoordinator> = {},
 ): HandlerCoordinator {
   return {
+    cancelVerification: () => {},
     cleanup: () => {},
     getIsVerifying: () => false,
     initialize: () => {},

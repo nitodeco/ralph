@@ -82,6 +82,7 @@ import {
   bootstrapServices,
   getConfigService,
   getOrchestrator,
+  getHandlerCoordinator,
   setIterationCoordinatorDependencies,
   setParallelExecutionManagerDependencies,
   setSessionManagerDependencies,
@@ -233,7 +234,10 @@ function main(): void {
     agent: {
       getIsComplete: () => useAgentStore.getState().isComplete,
       getIsStreaming: () => useAgentStore.getState().isStreaming,
-      reset: () => useAgentStore.getState().reset(),
+      reset: () => {
+        getHandlerCoordinator().cancelVerification();
+        useAgentStore.getState().reset();
+      },
       stop: () => useAgentStore.getState().stop(),
     },
     iteration: {
@@ -250,7 +254,10 @@ function main(): void {
       setTotal: (total) => useIterationStore.getState().setTotal(total),
       start: () => useIterationStore.getState().start(),
       startFromIteration: (iteration) => useIterationStore.getState().startFromIteration(iteration),
-      stop: () => useIterationStore.getState().stop(),
+      stop: () => {
+        getHandlerCoordinator().cancelVerification();
+        useIterationStore.getState().stop();
+      },
     },
   });
 

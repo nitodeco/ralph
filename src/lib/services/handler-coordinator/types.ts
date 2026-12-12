@@ -18,6 +18,7 @@ export interface HandlerCoordinatorCallbacks {
 
 export interface HandlerCoordinator {
   initialize(config: HandlerCoordinatorConfig, callbacks: HandlerCoordinatorCallbacks): void;
+  cancelVerification(): void;
   getIsVerifying(): boolean;
   cleanup(): void;
 }

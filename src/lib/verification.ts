@@ -1,3 +1,4 @@
+import { ChildRegistry, ownedChildren, type ManagedChild } from "./application-lifecycle.ts";
 import { spawn } from "node:child_process";
 import {
   VERIFICATION_CONTEXT_MAX_LENGTH,
@@ -5,7 +6,12 @@ import {
 } from "@/lib/constants/ui.ts";
 import type { CheckResult, VerificationConfig, VerificationResult } from "@/types.ts";
 
-export async function runCheck(name: string, command: string): Promise<CheckResult> {
+export async function runCheck(
+  name: string,
+  command: string,
+  maybeSignal?: AbortSignal,
+): Promise<CheckResult> {
+  maybeSignal?.throwIfAborted();
   const startTime = Date.now();
 
   return new Promise((resolve) => {
@@ -25,8 +31,30 @@ export async function runCheck(name: string, command: string): Promise<CheckResu
     const childProcess = spawn(cmd, args, {
       cwd: process.cwd(),
       shell: true,
+      detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
     });
+
+    const closed = Promise.withResolvers<void>();
+    const child: ManagedChild = {
+      exited: closed.promise,
+      kill: (signal) => {
+        if (process.platform !== "win32" && childProcess.pid && childProcess.pid > 1) {
+          process.kill(-childProcess.pid, signal);
+        } else {
+          childProcess.kill(signal);
+        }
+      },
+    };
+    ownedChildren.track(child);
+
+    if (maybeSignal) {
+      const checks = new ChildRegistry();
+      checks.track(child);
+      const onAbort = () => void checks.stop();
+      maybeSignal.addEventListener("abort", onAbort, { once: true });
+      childProcess.once("close", () => maybeSignal.removeEventListener("abort", onAbort));
+    }
 
     let stdout = "";
     let stderr = "";
@@ -40,6 +68,7 @@ export async function runCheck(name: string, command: string): Promise<CheckResu
     });
 
     childProcess.on("close", (exitCode) => {
+      closed.resolve();
       const durationMs = Date.now() - startTime;
       const passed = exitCode === 0;
       const output = stdout + (stderr ? `\n${stderr}` : "");
@@ -63,7 +92,11 @@ export async function runCheck(name: string, command: string): Promise<CheckResu
   });
 }
 
-export async function runVerification(config: VerificationConfig): Promise<VerificationResult> {
+export async function runVerification(
+  config: VerificationConfig,
+  maybeSignal?: AbortSignal,
+): Promise<VerificationResult> {
+  maybeSignal?.throwIfAborted();
   const startTime = Date.now();
   const checks: CheckResult[] = [];
   const failedChecks: string[] = [];
@@ -78,7 +111,7 @@ export async function runVerification(config: VerificationConfig): Promise<Verif
   }
 
   if (config.buildCommand) {
-    const buildResult = await runCheck("build", config.buildCommand);
+    const buildResult = await runCheck("build", config.buildCommand, maybeSignal);
 
     checks.push(buildResult);
 
@@ -88,7 +121,7 @@ export async function runVerification(config: VerificationConfig): Promise<Verif
   }
 
   if (config.lintCommand) {
-    const lintResult = await runCheck("lint", config.lintCommand);
+    const lintResult = await runCheck("lint", config.lintCommand, maybeSignal);
 
     checks.push(lintResult);
 
@@ -98,7 +131,7 @@ export async function runVerification(config: VerificationConfig): Promise<Verif
   }
 
   if (config.testCommand) {
-    const testResult = await runCheck("test", config.testCommand);
+    const testResult = await runCheck("test", config.testCommand, maybeSignal);
 
     checks.push(testResult);
 
@@ -110,7 +143,7 @@ export async function runVerification(config: VerificationConfig): Promise<Verif
   if (config.customChecks && config.customChecks.length > 0) {
     for (const [checkIndex, customCommand] of config.customChecks.entries()) {
       const checkName = `custom-${checkIndex + 1}`;
-      const customResult = await runCheck(checkName, customCommand);
+      const customResult = await runCheck(checkName, customCommand, maybeSignal);
 
       checks.push(customResult);
 
@@ -120,6 +153,7 @@ export async function runVerification(config: VerificationConfig): Promise<Verif
     }
   }
 
+  maybeSignal?.throwIfAborted();
   const totalDurationMs = Date.now() - startTime;
   const passed = failedChecks.length === 0;
 
