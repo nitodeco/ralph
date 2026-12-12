@@ -189,6 +189,7 @@ function formatDependencyError(error: DependencyError): string {
   const typeLabels: Record<DependencyError["type"], string> = {
     cycle: "\x1b[31m✗\x1b[0m Dependency cycle",
     missing_dependency: "\x1b[31m✗\x1b[0m Missing dependency",
+    duplicate_id: "Duplicate ID",
     missing_id: "\x1b[33m⚠\x1b[0m Missing ID",
     self_reference: "\x1b[31m✗\x1b[0m Self-reference",
   };
@@ -420,14 +421,15 @@ export function printDependencyOrder(jsonOutput: boolean): void {
   }
 
   const parallelGroups = getParallelExecutionGroups(prd);
-  const totalTasks = parallelGroups.flat().length;
+  const totalTasks = parallelGroups.reduce<number>((total, group) => total + group.length, 0);
+  const indexByTask = new Map(prd.tasks.map((task, index) => [task, index]));
 
   if (jsonOutput) {
     const output: DependencyOrderJsonOutput = {
       groups: parallelGroups.map((group, groupIndex) => ({
         groupIndex: groupIndex + 1,
         tasks: group.map((task) => {
-          const taskIndex = prd.tasks.findIndex((t) => t.title === task.title);
+          const taskIndex = indexByTask.get(task) ?? -1;
 
           return {
             id: task.id ?? null,
@@ -460,7 +462,7 @@ export function printDependencyOrder(jsonOutput: boolean): void {
     );
 
     for (const task of group) {
-      const taskIndex = prd.tasks.findIndex((t) => t.title === task.title);
+      const taskIndex = indexByTask.get(task) ?? -1;
       const priorityLabel = task.priority !== undefined ? ` (P${task.priority})` : "";
 
       console.log(`  \x1b[90m○\x1b[0m [${taskIndex + 1}] ${task.title}${priorityLabel}`);
@@ -581,6 +583,36 @@ export function printDependencyShow(identifier: string, jsonOutput: boolean): vo
   }
 }
 
+function checkDependencyUpdate(tasks: PrdTask[], updatedTask: PrdTask, jsonOutput: boolean): void {
+  if (!updatedTask.id || !updatedTask.dependsOn?.length) {
+    return;
+  }
+
+  const taskById = new Map(tasks.map((task) => [task.id, task]));
+  const reachable = new Set(updatedTask.dependsOn);
+
+  for (const dependencyId of reachable) {
+    if (dependencyId === updatedTask.id) {
+      const error = createError(
+        ErrorCode.INVALID_INPUT,
+        `Dependency cycle involving task "${updatedTask.id}"`,
+      );
+
+      if (jsonOutput) {
+        console.log(JSON.stringify({ code: error.code, error: error.message }, null, 2));
+      } else {
+        console.error(formatError(error));
+      }
+
+      process.exit(1);
+    }
+
+    for (const prerequisite of taskById.get(dependencyId)?.dependsOn ?? []) {
+      reachable.add(prerequisite);
+    }
+  }
+}
+
 export function handleDependencySet(
   identifier: string,
   dependencies: string[],
@@ -670,6 +702,7 @@ export function handleDependencySet(
     index === taskIndex ? updatedTask : currentTask,
   );
 
+  checkDependencyUpdate(updatedTasks, updatedTask, jsonOutput);
   prdService.save({ ...prd, tasks: updatedTasks });
 
   if (jsonOutput) {
@@ -829,6 +862,7 @@ export function handleDependencyAdd(
     index === taskIndex ? updatedTask : currentTask,
   );
 
+  checkDependencyUpdate(updatedTasks, updatedTask, jsonOutput);
   prdService.save({ ...prd, tasks: updatedTasks });
 
   if (jsonOutput) {

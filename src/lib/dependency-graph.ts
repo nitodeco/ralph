@@ -6,7 +6,7 @@ export interface DependencyValidationResult {
 }
 
 export interface DependencyError {
-  type: "missing_dependency" | "cycle" | "self_reference" | "missing_id";
+  type: "duplicate_id" | "missing_dependency" | "cycle" | "self_reference" | "missing_id";
   taskId?: string;
   taskTitle: string;
   details: string;
@@ -89,11 +89,29 @@ export function buildDependencyGraph(prd: Prd): DependencyGraph {
 export function validateDependencies(prd: Prd): DependencyValidationResult {
   const errors: DependencyError[] = [];
   const taskIdIndex = buildTaskIdIndex(prd.tasks);
+  const seenIds = new Set<string>();
 
   for (let taskIndex = 0; taskIndex < prd.tasks.length; taskIndex++) {
     const task = prd.tasks.at(taskIndex);
 
-    if (!task?.dependsOn) {
+    if (!task) {
+      continue;
+    }
+
+    const identifier = getTaskIdentifier(task, taskIndex);
+
+    if (seenIds.has(identifier)) {
+      errors.push({
+        type: "duplicate_id",
+        taskId: identifier,
+        taskTitle: task.title,
+        details: `Duplicate task ID "${identifier}"`,
+      });
+    }
+
+    seenIds.add(identifier);
+
+    if (!task.dependsOn) {
       continue;
     }
 
