@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { prepareBackgroundRun, runInBackground } from "@/lib/background-run.ts";
 import { render } from "ink";
 import { useState } from "react";
 import { match } from "ts-pattern";
@@ -382,13 +383,11 @@ function main(): void {
   const integrityResult = checkRalphDirectoryIntegrity();
   const integrityWarnings = formatIntegrityIssues(integrityResult);
 
-  if (isDaemonProcess()) {
-    writePidFile(process.pid);
-  } else if (integrityWarnings) {
+  if (!isDaemonProcess() && integrityWarnings) {
     console.warn(integrityWarnings);
   }
 
-  if (background && !isDaemonProcess()) {
+  if (background || isDaemonProcess()) {
     if (command !== "run" && command !== "resume") {
       console.error("Background mode is only supported for 'run' and 'resume' commands");
       process.exit(1);
@@ -399,12 +398,27 @@ function main(): void {
       process.exit(1);
     }
 
-    handleBackgroundMode(command, iterations);
+    const isResume = command === "resume";
+    const maybeError = prepareBackgroundRun(isResume);
+
+    if (maybeError) {
+      console.error(maybeError);
+      void lifecycle.shutdown("error");
+
+      return;
+    }
+
+    if (isDaemonProcess()) {
+      writePidFile(process.pid);
+      runInBackground({ isResume, iterations, task, maxRuntimeMs, skipVerification });
+    } else {
+      handleBackgroundMode(command, iterations);
+    }
 
     return;
   }
 
-  const autoStart = isDaemonProcess() || dryRun;
+  const autoStart = dryRun;
   const ralphConfig = getConfigService().get();
   const memoryThresholdMb = ralphConfig.memory?.memoryThresholdMb;
 

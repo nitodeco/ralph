@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,8 @@ import { getErrorMessage } from "./errors.ts";
 import { getLogger } from "./logger.ts";
 import { ensureProjectDirExists } from "./paths.ts";
 import { getProjectRegistryService, isInitialized } from "./services/container.ts";
+
+declare const RALPH_VERSION: string | undefined;
 
 function getGlobalFallbackPidPath(): string {
   return join(homedir(), ".ralph", "ralph.pid");
@@ -41,6 +43,26 @@ export function writePidFile(pid: number): void {
   writeFileSync(getPidFilePath(), pid.toString());
 }
 
+const MAX_PID = 2_147_483_647;
+
+export function parseDaemonPid(content: string): number | null {
+  const pid = Number(content);
+
+  return /^[1-9]\d*$/.test(content) && pid > 1 && pid <= MAX_PID ? pid : null;
+}
+
+function ownsDaemonPid(pid: number): boolean {
+  if (pid === process.pid || readPidFile() !== pid) {
+    return false;
+  }
+
+  const result = spawnSync("ps", ["-ww", "-p", String(pid), "-o", "command="], {
+    encoding: "utf8",
+  });
+
+  return result.status === 0 && result.stdout.trim().endsWith(" --daemon-child");
+}
+
 export function readPidFile(): number | null {
   const pidFilePath = getPidFilePath();
 
@@ -50,15 +72,18 @@ export function readPidFile(): number | null {
 
   try {
     const content = readFileSync(pidFilePath, "utf8").trim();
-    const pid = Number.parseInt(content, 10);
 
-    return Number.isNaN(pid) ? null : pid;
+    return parseDaemonPid(content);
   } catch {
     return null;
   }
 }
 
-export function deletePidFile(): void {
+function deletePidFile(pid: number): void {
+  if (readPidFile() !== pid) {
+    return;
+  }
+
   const pidFilePath = getPidFilePath();
 
   if (existsSync(pidFilePath)) {
@@ -90,7 +115,7 @@ export function isBackgroundProcessRunning(): { running: boolean; pid: number | 
   const running = isProcessRunning(pid);
 
   if (!running) {
-    deletePidFile();
+    deletePidFile(pid);
   }
 
   return { pid: running ? pid : null, running };
@@ -114,7 +139,8 @@ export function spawnDaemonProcess(options: DaemonOptions): number | null {
 
   const argsWithoutBackground = args.filter((arg) => arg !== "--background" && arg !== "-b");
 
-  const spawnArgs: string[] = [scriptPath, ...argsWithoutBackground, "--daemon-child"];
+  const entryPoint = typeof RALPH_VERSION !== "undefined" ? [] : [scriptPath];
+  const spawnArgs = [...entryPoint, ...argsWithoutBackground, "--daemon-child"];
 
   try {
     ensureProjectDirExists();
@@ -137,10 +163,6 @@ export function spawnDaemonProcess(options: DaemonOptions): number | null {
 
       childProcess = spawn(execPath, spawnArgs, {
         detached: true,
-        env: {
-          ...process.env,
-          RALPH_DAEMON: "true",
-        },
         stdio: ["ignore", outputLogFileDescriptor, errorLogFileDescriptor],
       });
     } finally {
@@ -177,12 +199,12 @@ export function spawnDaemonProcess(options: DaemonOptions): number | null {
 }
 
 export function isDaemonProcess(): boolean {
-  return process.env.RALPH_DAEMON === "true" || process.argv.includes("--daemon-child");
+  return process.argv.includes("--daemon-child");
 }
 
 export function cleanupDaemon(): void {
-  if (isDaemonProcess() && readPidFile() === process.pid) {
-    deletePidFile();
+  if (isDaemonProcess()) {
+    deletePidFile(process.pid);
   }
 }
 
@@ -209,6 +231,15 @@ export async function stopDaemonProcess(
 
   const logger = getLogger({});
 
+  if (!ownsDaemonPid(pid)) {
+    return {
+      success: false,
+      pid,
+      wasKilled: false,
+      message: "Cannot verify Ralph daemon ownership. No signal sent.",
+    };
+  }
+
   try {
     process.kill(pid, "SIGTERM");
     logger.info("Sent SIGTERM to daemon process", { pid });
@@ -216,7 +247,6 @@ export async function stopDaemonProcess(
     const errorMessage = getErrorMessage(error);
 
     logger.error("Failed to send SIGTERM", { error: errorMessage, pid });
-    deletePidFile();
 
     return {
       message: `Failed to send stop signal: ${errorMessage}`,
@@ -235,7 +265,7 @@ export async function stopDaemonProcess(
 
     if (!isProcessRunning(pid)) {
       logger.info("Daemon process stopped gracefully", { pid });
-      deletePidFile();
+      deletePidFile(pid);
 
       return {
         message: `Ralph process (PID: ${pid}) stopped gracefully`,
@@ -247,6 +277,15 @@ export async function stopDaemonProcess(
   }
 
   logger.warn("Process did not exit after SIGTERM, sending SIGKILL", { pid, timeoutMs });
+
+  if (!ownsDaemonPid(pid)) {
+    return {
+      success: false,
+      pid,
+      wasKilled: false,
+      message: "Cannot verify Ralph daemon ownership. No signal sent.",
+    };
+  }
 
   try {
     process.kill(pid, "SIGKILL");
@@ -260,7 +299,7 @@ export async function stopDaemonProcess(
   await new Promise((resolve) => setTimeout(resolve, FORCE_KILL_TIMEOUT_MS));
 
   if (!isProcessRunning(pid)) {
-    deletePidFile();
+    deletePidFile(pid);
 
     return {
       message: `Ralph process (PID: ${pid}) was forcefully terminated`,
