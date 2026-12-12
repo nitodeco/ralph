@@ -30,9 +30,18 @@ test.each([
     print("test", true);
     const [[json] = []] = log.mock.calls;
     const status = JSON.parse(json);
-    expect(status[print === printAuthStatus ? "method" : "authMethod"]).toBe(method);
-    expect(status.oauth).toEqual(method === "oauth" ? { configured: true } : null);
-    expect(status.pat).toEqual(method ? { configured: true } : null);
+    expect(status).toEqual(
+      print === printAuthStatus
+        ? { authenticated: method !== null, method }
+        : {
+            authMethod: method,
+            configured: method !== null,
+            autoCreatePr: false,
+            prDraft: true,
+            prLabels: [],
+            prReviewers: [],
+          },
+    );
     print("test", false);
     const output = log.mock.calls.flat().join("\n");
     expect(output).not.toMatch(/abcd|wxyz|fixture-|2001-01-01/);

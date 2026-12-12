@@ -1,4 +1,4 @@
-import { getGitHubAuthStatus } from "./github-auth-status.ts";
+import { getGitHubAuthMethod } from "./github-auth-status.ts";
 import { CLI_SEPARATOR_WIDTH } from "@/lib/constants/ui.ts";
 import { createGitHubOAuthService } from "@/lib/services/github-oauth/index.ts";
 import { getConfigService } from "@/lib/services/index.ts";
@@ -11,14 +11,12 @@ function sleep(ms: number): Promise<void> {
 
 export function printAuthStatus(version: string, jsonOutput: boolean): void {
   const { gitProvider } = getConfigService().get();
-  const { method, hasOAuth, hasPat } = getGitHubAuthStatus(gitProvider?.github);
+  const method = getGitHubAuthMethod(gitProvider?.github);
 
   if (jsonOutput) {
     const output = {
       authenticated: method !== null,
       method,
-      oauth: hasOAuth ? { configured: true } : null,
-      pat: hasPat ? { configured: true } : null,
     };
 
     console.log(JSON.stringify(output, null, 2));
@@ -28,7 +26,7 @@ export function printAuthStatus(version: string, jsonOutput: boolean): void {
 
   console.log(`◆ ralph v${version} - GitHub Authentication Status\n`);
 
-  if (hasOAuth) {
+  if (method === "oauth") {
     const maybeTokens = gitProvider?.github?.oauth;
     const expiresAt = maybeTokens?.expiresAt ? new Date(maybeTokens.expiresAt) : null;
     const isExpired = expiresAt ? expiresAt.getTime() < Date.now() : false;
@@ -49,7 +47,7 @@ export function printAuthStatus(version: string, jsonOutput: boolean): void {
     if (!hasRefreshToken && expiresAt && !isExpired) {
       console.log("\x1b[33m  ⚠ No refresh token - re-authenticate when token expires\x1b[0m");
     }
-  } else if (hasPat) {
+  } else if (method === "pat") {
     console.log("\x1b[33m!\x1b[0m Authenticated via Personal Access Token (legacy)");
     console.log("\n  Consider migrating to OAuth with: ralph auth login");
   } else {

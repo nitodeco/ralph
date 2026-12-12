@@ -1,18 +1,16 @@
-import { getGitHubAuthStatus } from "./github-auth-status.ts";
+import { getGitHubAuthMethod } from "./github-auth-status.ts";
 import { CLI_SEPARATOR_WIDTH } from "@/lib/constants/ui.ts";
 import { getConfigService } from "@/lib/services/index.ts";
 
 export function printGitHubConfig(version: string, jsonOutput: boolean): void {
   const { gitProvider } = getConfigService().get();
-  const { method, hasOAuth, hasPat } = getGitHubAuthStatus(gitProvider?.github);
+  const method = getGitHubAuthMethod(gitProvider?.github);
 
   if (jsonOutput) {
     const output = {
       authMethod: method,
       autoCreatePr: gitProvider?.autoCreatePr ?? false,
       configured: method !== null,
-      oauth: hasOAuth ? { configured: true } : null,
-      pat: hasPat ? { configured: true } : null,
       prDraft: gitProvider?.prDraft ?? true,
       prLabels: gitProvider?.prLabels ?? [],
       prReviewers: gitProvider?.prReviewers ?? [],
@@ -26,9 +24,9 @@ export function printGitHubConfig(version: string, jsonOutput: boolean): void {
   console.log(`◆ ralph v${version} - GitHub Configuration\n`);
   console.log("GitHub Integration:");
 
-  if (hasOAuth) {
+  if (method === "oauth") {
     console.log(`  Auth:           OAuth (authenticated)`);
-  } else if (hasPat) {
+  } else if (method === "pat") {
     console.log("  Auth:           PAT (configured)");
   } else {
     console.log(`  Auth:           (not configured)`);
@@ -47,12 +45,12 @@ export function printGitHubConfig(version: string, jsonOutput: boolean): void {
 
   console.log(`\n${"─".repeat(CLI_SEPARATOR_WIDTH)}`);
 
-  if (hasOAuth) {
+  if (method === "oauth") {
     console.log("\n\x1b[32m✓\x1b[0m GitHub integration configured via OAuth");
     console.log("\nCommands:");
     console.log("  ralph auth logout               Disconnect from GitHub");
     console.log("  ralph auth status               Show auth status");
-  } else if (hasPat) {
+  } else if (method === "pat") {
     console.log("\n\x1b[33m!\x1b[0m GitHub integration configured via PAT (legacy)");
     console.log("\n  Consider migrating to OAuth for improved security:");
     console.log("  ralph auth login");
