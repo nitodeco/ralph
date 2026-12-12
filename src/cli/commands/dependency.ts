@@ -1,3 +1,4 @@
+import { resolveTaskIndex } from "./task-identifier.ts";
 import {
   type DependencyError,
   buildDependencyGraph,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/dependency-graph.ts";
 import { ErrorCode, createError, formatError } from "@/lib/errors.ts";
 import { getPrdService } from "@/lib/services/index.ts";
-import type { Prd, PrdTask } from "@/types.ts";
+import type { PrdTask } from "@/types.ts";
 
 interface DependencyErrorJsonOutput {
   error: string;
@@ -182,37 +183,6 @@ function handleMissingIdentifier(jsonOutput: boolean): void {
 
 function getTaskIdentifier(task: PrdTask, index: number): string {
   return task.id ?? `__index_${index}`;
-}
-
-function resolveTaskIndex(prd: Prd, identifier: string): number | null {
-  const trimmed = identifier.trim();
-
-  if (trimmed === "") {
-    return null;
-  }
-
-  const parsed = Number.parseInt(trimmed, 10);
-
-  if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= prd.tasks.length) {
-    return parsed - 1;
-  }
-
-  const normalizedIdentifier = trimmed.toLowerCase();
-  const matchingByTitle = prd.tasks.findIndex(
-    (task) => task.title.toLowerCase() === normalizedIdentifier,
-  );
-
-  if (matchingByTitle !== -1) {
-    return matchingByTitle;
-  }
-
-  const matchingById = prd.tasks.findIndex((task) => task.id === trimmed);
-
-  if (matchingById !== -1) {
-    return matchingById;
-  }
-
-  return null;
 }
 
 function formatDependencyError(error: DependencyError): string {
@@ -517,7 +487,7 @@ export function printDependencyShow(identifier: string, jsonOutput: boolean): vo
     return;
   }
 
-  const taskIndex = resolveTaskIndex(prd, identifier);
+  const taskIndex = resolveTaskIndex(prd, identifier, true);
 
   if (taskIndex === null) {
     handleTaskNotFound(identifier, jsonOutput);
@@ -630,7 +600,7 @@ export function handleDependencySet(
     return;
   }
 
-  const taskIndex = resolveTaskIndex(prd, identifier);
+  const taskIndex = resolveTaskIndex(prd, identifier, true);
 
   if (taskIndex === null) {
     handleTaskNotFound(identifier, jsonOutput);
@@ -766,7 +736,7 @@ export function handleDependencyAdd(
     return;
   }
 
-  const taskIndex = resolveTaskIndex(prd, identifier);
+  const taskIndex = resolveTaskIndex(prd, identifier, true);
 
   if (taskIndex === null) {
     handleTaskNotFound(identifier, jsonOutput);
@@ -919,7 +889,7 @@ export function handleDependencyRemove(
     return;
   }
 
-  const taskIndex = resolveTaskIndex(prd, identifier);
+  const taskIndex = resolveTaskIndex(prd, identifier, true);
 
   if (taskIndex === null) {
     handleTaskNotFound(identifier, jsonOutput);
