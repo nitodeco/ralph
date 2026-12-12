@@ -1,4 +1,13 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import {
+  closeSync,
+  openSync,
+  fstatSync,
+  readSync,
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { LOG_LEVEL_TAG_WIDTH } from "@/lib/constants/ui.ts";
@@ -243,14 +252,65 @@ export function readLogFile(logFilePath?: string): string | null {
   }
 }
 
-export function getRecentLogEntries(count: number = 50, logFilePath?: string): string[] {
-  const content = readLogFile(logFilePath);
+const LOG_BLOCK_SIZE_IN_BYTES = 8_192;
 
-  if (!content) {
+function readLogTail(fileDescriptor: number, count: number): string[] {
+  const blocks: Buffer[] = [];
+  const cursor = { offset: fstatSync(fileDescriptor).size, remaining: count, hasContent: false };
+
+  while (cursor.offset > 0 && cursor.remaining > 0) {
+    const sizeInBytes = Math.min(cursor.offset, LOG_BLOCK_SIZE_IN_BYTES);
+    cursor.offset -= sizeInBytes;
+    const block = Buffer.allocUnsafe(sizeInBytes);
+
+    if (readSync(fileDescriptor, block, 0, sizeInBytes, cursor.offset) !== sizeInBytes) {
+      return [];
+    }
+
+    const scan = { end: block.length };
+
+    if (!cursor.hasContent) {
+      while (scan.end > 0 && /[ \t\r\n]/.test(String.fromCharCode(block.readUInt8(scan.end - 1)))) {
+        scan.end--;
+      }
+
+      if (scan.end === 0) {
+        continue;
+      }
+
+      cursor.hasContent = true;
+    }
+
+    while (scan.end > 0 && cursor.remaining > 0) {
+      scan.end = block.lastIndexOf("\n", scan.end - 1);
+
+      if (scan.end >= 0) {
+        cursor.remaining--;
+      }
+    }
+
+    blocks.push(block);
+  }
+
+  const text = Buffer.concat(blocks.reverse()).toString("utf8").trimEnd();
+
+  return text ? text.split(/\r?\n/).slice(-count) : [];
+}
+
+export function getRecentLogEntries(count: number = 50, logFilePath?: string): string[] {
+  if (!Number.isSafeInteger(count) || count <= 0) {
     return [];
   }
 
-  const lines = content.trim().split("\n");
+  try {
+    const fileDescriptor = openSync(logFilePath ?? getDefaultLogFile(), "r");
 
-  return lines.slice(-count);
+    try {
+      return readLogTail(fileDescriptor, count);
+    } finally {
+      closeSync(fileDescriptor);
+    }
+  } catch {
+    return [];
+  }
 }

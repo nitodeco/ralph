@@ -4,7 +4,7 @@ import { ResponsiveLayout } from "@/components/common/ResponsiveLayout.tsx";
 import { ScrollableContent } from "@/components/common/ScrollableContent.tsx";
 import { isBackgroundProcessRunning } from "@/lib/daemon.ts";
 import { getRecentLogEntries } from "@/lib/logger.ts";
-import { getPrdService, getSessionService } from "@/lib/services/index.ts";
+import { getConfigService, getPrdService, getSessionService } from "@/lib/services/index.ts";
 
 interface StatusViewProps {
   version: string;
@@ -163,7 +163,10 @@ export function StatusView({ version, onClose }: StatusViewProps): React.ReactEl
                   </Text>
                   <Box flexDirection="column" paddingLeft={2}>
                     {(() => {
-                      const recentLogs = getRecentLogEntries(10);
+                      const recentLogs = getRecentLogEntries(
+                        10,
+                        getConfigService().get().logFilePath,
+                      );
 
                       if (recentLogs.length > 0) {
                         return recentLogs.map((logEntry) => (

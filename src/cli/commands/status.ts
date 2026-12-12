@@ -1,7 +1,7 @@
 import { isBackgroundProcessRunning } from "@/lib/daemon.ts";
 import { ErrorCode, createError, formatError } from "@/lib/errors.ts";
 import { getRecentLogEntries } from "@/lib/logger.ts";
-import { getPrdService, getSessionService } from "@/lib/services/index.ts";
+import { getConfigService, getPrdService, getSessionService } from "@/lib/services/index.ts";
 import { formatElapsedTime } from "../formatters.ts";
 
 export function printStatus(version: string, verbose = false): void {
@@ -75,7 +75,7 @@ export function printStatus(version: string, verbose = false): void {
 
   console.log("");
 
-  const recentLogs = getRecentLogEntries(10);
+  const recentLogs = getRecentLogEntries(10, getConfigService().get().logFilePath);
 
   if (recentLogs.length > 0) {
     console.log("Recent Log Entries:");
