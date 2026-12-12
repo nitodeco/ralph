@@ -1,5 +1,23 @@
 # ralph
 
+## 0.16.3
+
+### Patch Changes
+
+- fc8d079: Read Codex responses and all assistant text blocks, preserve split UTF-8 characters, reject failed generation, and ignore completion markers in tool events.
+- a0c974f: Keep retry counts across process exits, enforce exponential backoff and retry limits, and allow agents to exit after closing their streams. Escalate ignored timeout signals.
+- 452d34a: Only clear interactive terminals. Keep JSON responses free of escape sequences and redact provider credentials and webhook URLs from configuration output and webhook validation errors.
+- 2b576eb: Keep global memory, verification, branch, technical debt and notification settings when a project overrides individual fields. Validate stop thresholds and isolate each monitor timer.
+- 5431786: Keep IDs, priorities and dependencies when editing tasks. Reject cyclic updates before saving, flag duplicate IDs during validation, and report correct task positions for repeated titles.
+- aacffa4: Block missing prerequisites and cycles in execution plans, preserve same-title tasks, and schedule each dependency edge once.
+- c34c371: Avoid stack overflow during dependency validation and ordering. Reuse a single graph for CLI summaries and task details, and select the next ready task without sorting all candidates.
+- a6722c1: Verify macOS signatures on macOS and ad hoc sign invalid build outputs. Run the native binary in a temporary home and verify its version before accepting a build.
+- 1263b58: Apply the configured byte limit separately to retained agent stdout and stderr. Keep the beginning and the latest output without splitting UTF-8 characters or exceeding small budgets.
+- e76e09f: Split each dependency group into bounded batches so overflow tasks are scheduled. Ignore duplicate and unrelated completions and prevent restarting an active batch.
+- a16d747: Update dependencies
+- fb09d8d: Use the configured log path in CLI and terminal status views. Read recent entries from the end of the file, handling UTF-8 boundaries, CRLF and nonpositive counts.
+- 81a8e15: Only treat complete decimal identifiers as positions in task and dependency commands. Preserve title and dependency ID lookup for identifiers beginning with digits.
+
 ## 0.16.2
 
 ### Patch Changes
