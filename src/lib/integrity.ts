@@ -162,16 +162,12 @@ export function formatIntegrityIssues(result: IntegrityCheckResult): string | nu
   const errors = result.issues.filter((issue) => issue.severity === "error");
   const warnings = result.issues.filter((issue) => issue.severity === "warning");
 
-  if (errors.length > 0) {
-    for (const error of errors) {
-      lines.push(`  ✗ ${error.file}: ${error.message}`);
-    }
+  for (const error of errors) {
+    lines.push(`  ✗ ${error.file}: ${error.message}`);
   }
 
-  if (warnings.length > 0) {
-    for (const warning of warnings) {
-      lines.push(`  ⚠ ${warning.file}: ${warning.message}`);
-    }
+  for (const warning of warnings) {
+    lines.push(`  ⚠ ${warning.file}: ${warning.message}`);
   }
 
   lines.push("");
