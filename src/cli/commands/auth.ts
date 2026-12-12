@@ -11,16 +11,14 @@ function sleep(ms: number): Promise<void> {
 
 export function printAuthStatus(version: string, jsonOutput: boolean): void {
   const { gitProvider } = getConfigService().get();
-  const { method, oauth, pat } = getGitHubAuthStatus(gitProvider?.github);
-  const hasOAuth = method === "oauth";
-  const hasPat = method === "pat";
+  const { method, hasOAuth, hasPat } = getGitHubAuthStatus(gitProvider?.github);
 
   if (jsonOutput) {
     const output = {
       authenticated: method !== null,
       method,
-      oauth,
-      pat,
+      oauth: hasOAuth ? { configured: true } : null,
+      pat: hasPat ? { configured: true } : null,
     };
 
     console.log(JSON.stringify(output, null, 2));

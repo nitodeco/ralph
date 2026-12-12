@@ -4,17 +4,15 @@ import { getConfigService } from "@/lib/services/index.ts";
 
 export function printGitHubConfig(version: string, jsonOutput: boolean): void {
   const { gitProvider } = getConfigService().get();
-  const { method, oauth, pat } = getGitHubAuthStatus(gitProvider?.github);
-  const hasOAuth = method === "oauth";
-  const hasPat = method === "pat";
+  const { method, hasOAuth, hasPat } = getGitHubAuthStatus(gitProvider?.github);
 
   if (jsonOutput) {
     const output = {
       authMethod: method,
       autoCreatePr: gitProvider?.autoCreatePr ?? false,
       configured: method !== null,
-      oauth,
-      pat,
+      oauth: hasOAuth ? { configured: true } : null,
+      pat: hasPat ? { configured: true } : null,
       prDraft: gitProvider?.prDraft ?? true,
       prLabels: gitProvider?.prLabels ?? [],
       prReviewers: gitProvider?.prReviewers ?? [],

@@ -6,7 +6,7 @@ export function getGitHubAuthStatus(maybeCredentials?: GitProviderAuthConfig) {
 
   return {
     method: hasOAuth ? "oauth" : hasPat ? "pat" : null,
-    oauth: hasOAuth ? { configured: true } : null,
-    pat: hasPat ? { configured: true } : null,
+    hasOAuth,
+    hasPat,
   };
 }
