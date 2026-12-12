@@ -60,7 +60,7 @@ export class ChildRegistry {
     this.children.clear();
   }
 
-  async stop(): Promise<void> {
+  async stop(timeoutInMs = FORCE_KILL_TIMEOUT_MS): Promise<void> {
     this.isClosing = true;
 
     if (!this.children.size) {
@@ -72,7 +72,7 @@ export class ChildRegistry {
     }
 
     const deadline = Promise.withResolvers<void>();
-    const timer = setTimeout(() => deadline.resolve(), FORCE_KILL_TIMEOUT_MS);
+    const timer = setTimeout(() => deadline.resolve(), timeoutInMs);
     await Promise.race([
       deadline.promise,
       Promise.allSettled(Array.from(this.children, (child) => child.exited)),
@@ -80,6 +80,12 @@ export class ChildRegistry {
     clearTimeout(timer);
     this.forceStop();
   }
+}
+
+export function terminateChild(child: ManagedChild, maybeTimeoutInMs?: number): void {
+  const children = new ChildRegistry();
+  children.track(child);
+  void children.stop(maybeTimeoutInMs);
 }
 
 export const ownedChildren = new ChildRegistry();

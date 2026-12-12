@@ -1,4 +1,4 @@
-import { ChildRegistry, ownedChildren, type ManagedChild } from "./application-lifecycle.ts";
+import { terminateChild, ownedChildren, type ManagedChild } from "./application-lifecycle.ts";
 import { spawn } from "node:child_process";
 import {
   VERIFICATION_CONTEXT_MAX_LENGTH,
@@ -49,9 +49,7 @@ export async function runCheck(
     ownedChildren.track(child);
 
     if (maybeSignal) {
-      const checks = new ChildRegistry();
-      checks.track(child);
-      const onAbort = () => void checks.stop();
+      const onAbort = () => terminateChild(child);
       maybeSignal.addEventListener("abort", onAbort, { once: true });
       childProcess.once("close", () => maybeSignal.removeEventListener("abort", onAbort));
     }

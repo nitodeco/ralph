@@ -1,4 +1,4 @@
-import { ownedChildren } from "@/lib/application-lifecycle.ts";
+import { ownedChildren, terminateChild } from "@/lib/application-lifecycle.ts";
 import { setTimeout as wait } from "node:timers/promises";
 import { OutputBuffer } from "./output-buffer.ts";
 import { DEFAULT_MAX_OUTPUT_BUFFER_BYTES } from "./services/config/constants.ts";
@@ -27,6 +27,8 @@ import { AgentProcessManager } from "./services/AgentProcessManager.ts";
 import { getAgentCommand } from "./services/index.ts";
 import { calculateRetryDelay, createThrottledFunction, withTimeout } from "./utils.ts";
 
+const PROMPT_KILL_TIMEOUT_IN_MS = 1_000;
+
 export interface RunAgentWithPromptOptions {
   prompt: string;
   agentType: AgentType;
@@ -46,8 +48,7 @@ export function runAgentWithPrompt({
   onOutput,
 }: RunAgentWithPromptOptions): RunAgentWithPromptResult {
   const baseCommand = getAgentCommand(agentType, model);
-  let isAborted = false;
-  let forceKillTimeout: ReturnType<typeof setTimeout> | null = null;
+  const cancellation = new AbortController();
 
   const agentProcess = Bun.spawn([...baseCommand, prompt], {
     stderr: "ignore",
@@ -56,34 +57,6 @@ export function runAgentWithPrompt({
   });
   ownedChildren.track(agentProcess);
 
-  const clearForceKillTimeout = () => {
-    if (forceKillTimeout !== null) {
-      clearTimeout(forceKillTimeout);
-      forceKillTimeout = null;
-    }
-  };
-
-  const abort = () => {
-    isAborted = true;
-
-    try {
-      agentProcess.kill("SIGTERM");
-    } catch {
-      // Process may have already exited
-    }
-
-    clearForceKillTimeout();
-    forceKillTimeout = setTimeout(() => {
-      try {
-        agentProcess.kill("SIGKILL");
-      } catch {
-        // Process may have already exited
-      }
-
-      forceKillTimeout = null;
-    }, 1000);
-  };
-
   const promise = (async (): Promise<string> => {
     const parsedOutputChunks: string[] = [];
     const stdoutReader = agentProcess.stdout.getReader();
@@ -91,7 +64,7 @@ export function runAgentWithPrompt({
     let lineBuffer = "";
 
     try {
-      while (!isAborted) {
+      while (!cancellation.signal.aborted) {
         const { done, value } = await stdoutReader.read();
 
         if (done) {
@@ -121,7 +94,7 @@ export function runAgentWithPrompt({
 
       lineBuffer += decoder.decode();
 
-      if (lineBuffer && !isAborted) {
+      if (lineBuffer && !cancellation.signal.aborted) {
         const parsedText = parseStreamJsonLine(lineBuffer);
 
         if (parsedText) {
@@ -135,7 +108,7 @@ export function runAgentWithPrompt({
 
       const exitCode = await agentProcess.exited;
 
-      if (isAborted) {
+      if (cancellation.signal.aborted) {
         throw new Error("Agent generation was cancelled");
       }
 
@@ -143,8 +116,6 @@ export function runAgentWithPrompt({
         throw new Error(`Agent exited with code ${exitCode}`);
       }
     } finally {
-      clearForceKillTimeout();
-
       try {
         await stdoutReader.cancel();
       } catch {
@@ -161,7 +132,15 @@ export function runAgentWithPrompt({
     return parsedOutputChunks.join("");
   })();
 
-  return { abort, promise };
+  return {
+    promise,
+    abort: () => {
+      if (!cancellation.signal.aborted) {
+        cancellation.abort();
+        terminateChild(agentProcess, PROMPT_KILL_TIMEOUT_IN_MS);
+      }
+    },
+  };
 }
 
 export interface AgentRunnerConfig {
@@ -200,8 +179,7 @@ export class AgentRunner {
   }
 
   async run(prompt: string): Promise<AgentRunResult> {
-    AgentProcessManager.reset();
-    const signal = AgentProcessManager.getRunSignal();
+    const signal = AgentProcessManager.reset();
     this.maybeRunSignal = signal;
 
     const maxRetries = this.config.maxRetries ?? DEFAULTS.maxRetries;
@@ -422,9 +400,7 @@ export class AgentRunner {
       stdin: null,
       stdout: "pipe",
     });
-    ownedChildren.track(agentProcess);
-
-    AgentProcessManager.setProcess(agentProcess);
+    AgentProcessManager.attach(agentProcess);
 
     const stdoutReader = agentProcess.stdout.getReader();
     const stderrReader = agentProcess.stderr.getReader();
@@ -456,7 +432,7 @@ export class AgentRunner {
               timeoutMs: agentTimeoutMs,
             });
 
-            AgentProcessManager.terminateProcess(agentProcess);
+            terminateChild(agentProcess);
           }, agentTimeoutMs)
         : null;
 
@@ -477,7 +453,7 @@ export class AgentRunner {
                   timeSinceLastActivityMs: timeSinceLastActivity,
                 });
 
-                AgentProcessManager.terminateProcess(agentProcess);
+                terminateChild(agentProcess);
               }
             },
             Math.min(stuckThresholdMs / STUCK_CHECK_INTERVAL_DIVISOR, MAX_STUCK_CHECK_INTERVAL_MS),
@@ -631,9 +607,7 @@ export class AgentRunner {
         clearInterval(stuckCheckInterval);
       }
 
-      if (AgentProcessManager.getProcess() === agentProcess) {
-        AgentProcessManager.setProcess(null);
-      }
+      AgentProcessManager.release(agentProcess);
 
       flushOutput();
     }
@@ -688,8 +662,8 @@ export class AgentRunner {
   }
 
   abort(): void {
-    if (this.maybeRunSignal === AgentProcessManager.getRunSignal()) {
-      AgentProcessManager.kill();
+    if (this.maybeRunSignal) {
+      AgentProcessManager.kill(this.maybeRunSignal);
     }
   }
 
