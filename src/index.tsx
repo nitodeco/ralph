@@ -83,9 +83,6 @@ import {
   getConfigService,
   getOrchestrator,
   getHandlerCoordinator,
-  setIterationCoordinatorDependencies,
-  setParallelExecutionManagerDependencies,
-  setSessionManagerDependencies,
 } from "@/lib/services/index.ts";
 import {
   setAgentStoreDependencies,
@@ -212,7 +209,22 @@ function handleBackgroundMode(_command: Command, _iterations: number): void {
 
 function main(): void {
   try {
-    bootstrapServices();
+    bootstrapServices({
+      getAgentStoreState: useAgentStore.getState,
+      getAppStoreState: useAppStore.getState,
+      setAppStoreState: useAppStore.setState,
+      getIterationStoreState: () => {
+        const { current, total, setCallbacks, restartCurrentIteration } =
+          useIterationStore.getState();
+
+        return { current, total, setCallbacks, restartCurrentIteration };
+      },
+      resetAgent: () => useAgentStore.getState().reset(),
+      startAgent: (task) => void useAgentStore.getState().start(task),
+      stopAgent: () => useAgentStore.getState().stop(),
+      completeTaskBranch: async (prd) => getOrchestrator().completeTaskBranch(prd),
+      createTaskBranch: (title, index) => getOrchestrator().createTaskBranch(title, index),
+    });
   } catch (error) {
     console.error(`Failed to initialize services: ${getErrorMessage(error)}`);
     process.exit(1);
@@ -258,97 +270,6 @@ function main(): void {
         getHandlerCoordinator().cancelVerification();
         useIterationStore.getState().stop();
       },
-    },
-  });
-
-  setSessionManagerDependencies({
-    getAgentStoreState: () => {
-      const state = useAgentStore.getState();
-
-      return {
-        exitCode: state.exitCode,
-        output: state.output,
-        retryCount: state.retryCount,
-      };
-    },
-    getIterationStoreState: () => {
-      const state = useIterationStore.getState();
-
-      return {
-        current: state.current,
-      };
-    },
-  });
-
-  setIterationCoordinatorDependencies({
-    completeTaskBranch: async (prd) => getOrchestrator().completeTaskBranch(prd),
-    createTaskBranch: (taskTitle, taskIndex) =>
-      getOrchestrator().createTaskBranch(taskTitle, taskIndex),
-    getAgentStoreState: () => {
-      const state = useAgentStore.getState();
-
-      return {
-        error: state.error,
-        exitCode: state.exitCode,
-        isComplete: state.isComplete,
-        output: state.output,
-        reset: state.reset,
-        retryCount: state.retryCount,
-      };
-    },
-    getAppStoreState: () => {
-      const state = useAppStore.getState();
-
-      return {
-        clearManualNextTask: state.clearManualNextTask,
-        currentSession: state.currentSession,
-        elapsedTime: state.elapsedTime,
-        getEffectiveNextTask: state.getEffectiveNextTask,
-        isReviewingTechnicalDebt: state.isReviewingTechnicalDebt,
-        isVerifying: state.isVerifying,
-        lastDecomposition: state.lastDecomposition,
-        lastTechnicalDebtReport: state.lastTechnicalDebtReport,
-        lastVerificationResult: state.lastVerificationResult,
-        manualNextTask: state.manualNextTask,
-        prd: state.prd,
-        setPrd: state.setPrd,
-      };
-    },
-    getIterationStoreState: () => {
-      const state = useIterationStore.getState();
-
-      return {
-        current: state.current,
-        restartCurrentIteration: state.restartCurrentIteration,
-        setCallbacks: state.setCallbacks,
-        total: state.total,
-      };
-    },
-    resetAgent: () => {
-      useAgentStore.getState().reset();
-    },
-    setAppStoreState: (newState) => {
-      useAppStore.setState(newState);
-    },
-    startAgent: (specificTask) => {
-      useAgentStore.getState().start(specificTask);
-    },
-    stopAgent: () => {
-      useAgentStore.getState().stop();
-    },
-  });
-
-  setParallelExecutionManagerDependencies({
-    getAppStoreState: () => {
-      const state = useAppStore.getState();
-
-      return {
-        currentSession: state.currentSession,
-        prd: state.prd,
-      };
-    },
-    setAppStoreState: (newState) => {
-      useAppStore.setState(newState);
     },
   });
 

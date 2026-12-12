@@ -14,12 +14,18 @@ import { createGuardrailsService } from "./guardrails/implementation.ts";
 import type { GuardrailsService } from "./guardrails/types.ts";
 import { createHandlerCoordinator } from "./handler-coordinator/implementation.ts";
 import type { HandlerCoordinator } from "./handler-coordinator/types.ts";
-import { createIterationCoordinator } from "./iteration-coordinator/implementation.ts";
+import {
+  createIterationCoordinator,
+  type IterationCoordinatorDependencies,
+} from "./iteration-coordinator/implementation.ts";
 import type { IterationCoordinator } from "./iteration-coordinator/types.ts";
 import { type MemoryMonitorService, createMemoryMonitorService } from "./MemoryMonitorService.ts";
 import { createOrchestrator } from "./orchestrator/implementation.ts";
 import type { Orchestrator } from "./orchestrator/types.ts";
-import { createParallelExecutionManager } from "./parallel-execution-manager/implementation.ts";
+import {
+  createParallelExecutionManager,
+  type ParallelExecutionManagerDependencies,
+} from "./parallel-execution-manager/implementation.ts";
 import type { ParallelExecutionManager } from "./parallel-execution-manager/types.ts";
 import { createPrdService } from "./prd/implementation.ts";
 import type { PrdService } from "./prd/types.ts";
@@ -35,236 +41,22 @@ import {
 } from "./SleepPreventionService.ts";
 import { createSessionService } from "./session/implementation.ts";
 import type { SessionService } from "./session/types.ts";
-import { createSessionManager } from "./session-manager/implementation.ts";
+import {
+  createSessionManager,
+  type SessionManagerDependencies,
+} from "./session-manager/implementation.ts";
 import type { SessionManager } from "./session-manager/types.ts";
 import { createSessionMemoryService } from "./session-memory/implementation.ts";
 import type { SessionMemoryService } from "./session-memory/types.ts";
 import { createUsageStatisticsService } from "./usage-statistics/implementation.ts";
 import type { UsageStatisticsService } from "./usage-statistics/types.ts";
 
-export interface SessionManagerStoreDependencies {
-  getAgentStoreState: () => {
-    exitCode: number | null;
-    retryCount: number;
-    output: string;
-  };
-  getIterationStoreState: () => {
-    current: number;
-  };
-}
+type StoreDependencies = IterationCoordinatorDependencies &
+  SessionManagerDependencies &
+  ParallelExecutionManagerDependencies;
 
-export interface IterationCoordinatorStoreDependencies {
-  getAppStoreState: () => {
-    prd: import("./prd/types.ts").Prd | null;
-    currentSession: import("./session/types.ts").Session | null;
-    elapsedTime: number;
-    manualNextTask: string | null;
-    isVerifying: boolean;
-    isReviewingTechnicalDebt: boolean;
-    lastVerificationResult: import("@/types.ts").VerificationResult | null;
-    lastTechnicalDebtReport:
-      | import("@/lib/handlers/TechnicalDebtHandler.ts").TechnicalDebtReport
-      | null;
-    lastDecomposition: import("@/types.ts").DecompositionRequest | null;
-    getEffectiveNextTask: () => string | null;
-    clearManualNextTask: () => void;
-    setPrd: (prd: import("./prd/types.ts").Prd) => void;
-  };
-  setAppStoreState: (
-    state: Partial<{
-      prd: import("./prd/types.ts").Prd | null;
-      currentSession: import("./session/types.ts").Session | null;
-      isVerifying: boolean;
-      isReviewingTechnicalDebt: boolean;
-      lastVerificationResult: import("@/types.ts").VerificationResult | null;
-      lastTechnicalDebtReport:
-        | import("@/lib/handlers/TechnicalDebtHandler.ts").TechnicalDebtReport
-        | null;
-      lastDecomposition: import("@/types.ts").DecompositionRequest | null;
-      appState: import("@/types.ts").AppState;
-    }>,
-  ) => void;
-  getAgentStoreState: () => {
-    isComplete: boolean;
-    error: string | null;
-    output: string;
-    exitCode: number | null;
-    retryCount: number;
-    reset: () => void;
-  };
-  getIterationStoreState: () => {
-    current: number;
-    total: number;
-    setCallbacks: (callbacks: {
-      onIterationStart?: (iteration: number) => void;
-      onIterationComplete?: (iteration: number) => void;
-      onAllComplete?: () => void;
-      onMaxIterations?: () => void;
-      onMaxRuntime?: () => void;
-    }) => void;
-    restartCurrentIteration: () => void;
-  };
-  startAgent: (specificTask?: string | null) => void;
-  stopAgent: () => void;
-  resetAgent: () => void;
-  createTaskBranch: (taskTitle: string, taskIndex: number) => { success: boolean; error?: string };
-  completeTaskBranch: (
-    prd: import("./prd/types.ts").Prd | null,
-  ) => Promise<{ success: boolean; error?: string; prUrl?: string }>;
-}
-
-export interface ParallelExecutionManagerStoreDependencies {
-  getAppStoreState: () => {
-    prd: import("./prd/types.ts").Prd | null;
-    currentSession: import("./session/types.ts").Session | null;
-  };
-  setAppStoreState: (
-    state: Partial<{
-      currentSession: import("./session/types.ts").Session | null;
-    }>,
-  ) => void;
-}
-
-let sessionManagerDependencies: SessionManagerStoreDependencies | null = null;
-let iterationCoordinatorDependencies: IterationCoordinatorStoreDependencies | null = null;
-let parallelExecutionManagerDependencies: ParallelExecutionManagerStoreDependencies | null = null;
-
-export function setSessionManagerDependencies(dependencies: SessionManagerStoreDependencies): void {
-  sessionManagerDependencies = dependencies;
-}
-
-export function setIterationCoordinatorDependencies(
-  dependencies: IterationCoordinatorStoreDependencies,
-): void {
-  iterationCoordinatorDependencies = dependencies;
-}
-
-export function setParallelExecutionManagerDependencies(
-  dependencies: ParallelExecutionManagerStoreDependencies,
-): void {
-  parallelExecutionManagerDependencies = dependencies;
-}
-
-export function bootstrapServices(): void {
+export function bootstrapServices(stores: StoreDependencies): void {
   registerProvider("github", createGitHubProvider);
-
-  const sessionManagerDeps: SessionManagerStoreDependencies = {
-    getAgentStoreState: () => {
-      if (!sessionManagerDependencies) {
-        return { exitCode: null, output: "", retryCount: 0 };
-      }
-
-      return sessionManagerDependencies.getAgentStoreState();
-    },
-    getIterationStoreState: () => {
-      if (!sessionManagerDependencies) {
-        return { current: 0 };
-      }
-
-      return sessionManagerDependencies.getIterationStoreState();
-    },
-  };
-
-  const iterationCoordinatorDeps: IterationCoordinatorStoreDependencies = {
-    completeTaskBranch: async (prd) => {
-      if (!iterationCoordinatorDependencies) {
-        return { success: true };
-      }
-
-      return iterationCoordinatorDependencies.completeTaskBranch(prd);
-    },
-    createTaskBranch: (taskTitle, taskIndex) => {
-      if (!iterationCoordinatorDependencies) {
-        return { success: true };
-      }
-
-      return iterationCoordinatorDependencies.createTaskBranch(taskTitle, taskIndex);
-    },
-    getAgentStoreState: () => {
-      if (!iterationCoordinatorDependencies) {
-        return {
-          error: null,
-          exitCode: null,
-          isComplete: false,
-          output: "",
-          reset: () => {},
-          retryCount: 0,
-        };
-      }
-
-      return iterationCoordinatorDependencies.getAgentStoreState();
-    },
-    getAppStoreState: () => {
-      if (!iterationCoordinatorDependencies) {
-        return {
-          clearManualNextTask: () => {},
-          currentSession: null,
-          elapsedTime: 0,
-          getEffectiveNextTask: () => null,
-          isReviewingTechnicalDebt: false,
-          isVerifying: false,
-          lastDecomposition: null,
-          lastTechnicalDebtReport: null,
-          lastVerificationResult: null,
-          manualNextTask: null,
-          prd: null,
-          setPrd: () => {},
-        };
-      }
-
-      return iterationCoordinatorDependencies.getAppStoreState();
-    },
-    getIterationStoreState: () => {
-      if (!iterationCoordinatorDependencies) {
-        return {
-          current: 0,
-          restartCurrentIteration: () => {},
-          setCallbacks: () => {},
-          total: 0,
-        };
-      }
-
-      return iterationCoordinatorDependencies.getIterationStoreState();
-    },
-    resetAgent: () => {
-      if (iterationCoordinatorDependencies) {
-        iterationCoordinatorDependencies.resetAgent();
-      }
-    },
-    setAppStoreState: (state) => {
-      if (iterationCoordinatorDependencies) {
-        iterationCoordinatorDependencies.setAppStoreState(state);
-      }
-    },
-    startAgent: (specificTask) => {
-      if (iterationCoordinatorDependencies) {
-        iterationCoordinatorDependencies.startAgent(specificTask);
-      }
-    },
-    stopAgent: () => {
-      if (iterationCoordinatorDependencies) {
-        iterationCoordinatorDependencies.stopAgent();
-      }
-    },
-  };
-
-  const parallelExecutionManagerDeps: ParallelExecutionManagerStoreDependencies = {
-    getAppStoreState: () => {
-      if (!parallelExecutionManagerDependencies) {
-        return {
-          currentSession: null,
-          prd: null,
-        };
-      }
-
-      return parallelExecutionManagerDependencies.getAppStoreState();
-    },
-    setAppStoreState: (state) => {
-      if (parallelExecutionManagerDependencies) {
-        parallelExecutionManagerDependencies.setAppStoreState(state);
-      }
-    },
-  };
 
   initializeServices({
     branchModeManager: createBranchModeManager(),
@@ -273,14 +65,14 @@ export function bootstrapServices(): void {
     gitProvider: createGitProviderService(),
     guardrails: createGuardrailsService(),
     handlerCoordinator: createHandlerCoordinator(),
-    iterationCoordinator: createIterationCoordinator(iterationCoordinatorDeps),
+    iterationCoordinator: createIterationCoordinator(stores),
     memoryMonitor: createMemoryMonitorService(),
     orchestrator: createOrchestrator(),
-    parallelExecutionManager: createParallelExecutionManager(parallelExecutionManagerDeps),
+    parallelExecutionManager: createParallelExecutionManager(stores),
     prd: createPrdService(),
     projectRegistry: createProjectRegistryService(),
     session: createSessionService(),
-    sessionManager: createSessionManager(sessionManagerDeps),
+    sessionManager: createSessionManager(stores),
     sessionMemory: createSessionMemoryService(),
     sleepPrevention: createSleepPreventionService(),
     usageStatistics: createUsageStatisticsService(),
