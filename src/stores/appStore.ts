@@ -682,15 +682,7 @@ export function setupIterationCallbacks(
       onAppStateChange: (state) => {
         useAppStore.setState({ appState: state });
       },
-      onFatalError: (error, prd, currentSession) => {
-        const stoppedSession = orchestrator.handleFatalError(error, prd, currentSession);
-
-        if (stoppedSession) {
-          useAppStore.setState({ currentSession: stoppedSession });
-        }
-
-        useAppStore.setState({ appState: "error" });
-      },
+      onFatalError: (error) => useAppStore.getState().handleFatalError(error),
       onIterationComplete: (allTasksDone, hasPendingTasks) => {
         iterationDeps.markIterationComplete(allTasksDone, hasPendingTasks);
       },

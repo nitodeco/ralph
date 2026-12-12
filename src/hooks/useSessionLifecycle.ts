@@ -20,10 +20,8 @@ interface UseSessionLifecycleDependencies {
   startIterations: (iterations?: number, full?: boolean) => void;
   resumeSession: () => void;
   setManualNextTask: (taskIdentifier: string) => SetManualTaskResult;
-  handleFatalError: (error: string) => void;
   appState: AppState;
   pendingSession: Session | null;
-  agentError: string | null;
   activeView: ActiveView;
   onTaskSet?: (result: SetManualTaskResult, taskIdentifier: string) => void;
 }
@@ -49,10 +47,8 @@ export function useSessionLifecycle(
     startIterations,
     resumeSession,
     setManualNextTask,
-    handleFatalError,
     appState,
     pendingSession,
-    agentError,
     activeView,
     onTaskSet,
   } = dependencies;
@@ -120,10 +116,4 @@ export function useSessionLifecycle(
 
     return () => clearInterval(timer);
   }, [appState, activeView]);
-
-  useEffect(() => {
-    if (agentError?.startsWith("Fatal error:") && appState === "running") {
-      handleFatalError(agentError);
-    }
-  }, [agentError, appState, handleFatalError]);
 }

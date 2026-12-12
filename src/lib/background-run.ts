@@ -1,4 +1,4 @@
-import { setupIterationCallbacks, useAppStore, useAgentStore } from "@/stores/index.ts";
+import { setupIterationCallbacks, useAppStore } from "@/stores/index.ts";
 import { getConfigService } from "./services/index.ts";
 import { lifecycle, startRunServices } from "./lifecycle.ts";
 
@@ -51,18 +51,12 @@ export function runInBackground(options: BackgroundOptions): void {
 
   startRunServices(getConfigService().get().memory?.memoryThresholdMb);
   const elapsedTimer = setInterval(() => store.incrementElapsedTime(), 1_000);
-  const unsubscribeAgent = useAgentStore.subscribe(({ error }) => {
-    if (error && useAppStore.getState().appState === "running") {
-      store.handleFatalError(error);
-    }
-  });
   const unsubscribe = useAppStore.subscribe(({ appState }, previous) => {
     if (previous.appState !== "running" || appState === "running") {
       return;
     }
 
     clearInterval(elapsedTimer);
-    unsubscribeAgent();
     unsubscribe();
     void lifecycle.shutdown(appState === "error" ? "error" : "complete");
   });

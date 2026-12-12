@@ -41,7 +41,6 @@ export function RunApp({
     resumeSession,
     stopAgent,
     revalidateAndGoIdle,
-    handleFatalError,
     setIterations,
     setManualNextTask,
     updateAvailable,
@@ -65,7 +64,6 @@ export function RunApp({
       resumeSession: state.resumeSession,
       stopAgent: state.stopAgent,
       revalidateAndGoIdle: state.revalidateAndGoIdle,
-      handleFatalError: state.handleFatalError,
       setIterations: state.setIterations,
       setManualNextTask: state.setManualNextTask,
       updateAvailable: state.updateAvailable,
@@ -77,10 +75,9 @@ export function RunApp({
     })),
   );
 
-  const { agentIsStreaming, agentError, agentStop } = useAgentStore(
+  const { agentIsStreaming, agentStop } = useAgentStore(
     useShallow((state) => ({
       agentIsStreaming: state.isStreaming,
-      agentError: state.error,
       agentStop: state.stop,
     })),
   );
@@ -153,9 +150,7 @@ export function RunApp({
     },
     {
       activeView,
-      agentError,
       appState,
-      handleFatalError,
       loadInitialState,
       onTaskSet: (result, taskIdentifier) => {
         if (result.success) {

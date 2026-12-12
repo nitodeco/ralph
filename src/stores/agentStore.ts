@@ -1,5 +1,7 @@
 import { create } from "zustand";
-import { AgentRunner } from "@/lib/agent.ts";
+import { eventBus } from "@/lib/events.ts";
+import { parseDecompositionRequest } from "@/lib/decomposition.ts";
+import { AgentRunner, type AgentRunResult } from "@/lib/agent.ts";
 import type { AgentPhase } from "@/lib/agent-phase.ts";
 import { detectPhaseFromOutput } from "@/lib/agent-phase.ts";
 import { DEFAULTS } from "@/lib/constants/defaults.ts";
@@ -65,6 +67,35 @@ const INITIAL_STATE: AgentState = {
   retryCount: 0,
 };
 
+const OUTPUT_PREVIEW_LENGTH = 500;
+
+function publishResult(result: AgentRunResult): void {
+  const { exitCode, retryContexts, output, retryCount, isComplete } = result;
+
+  if (!result.success) {
+    eventBus.emit("agent:error", {
+      error: result.error ?? "Unknown error",
+      exitCode,
+      isFatal: true,
+      retryContexts,
+    });
+
+    return;
+  }
+
+  const decomposition = parseDecompositionRequest(output);
+  eventBus.emit("agent:complete", {
+    decompositionRequest: decomposition.request ?? undefined,
+    hasDecompositionRequest: decomposition.detected,
+    exitCode,
+    retryContexts,
+    retryCount,
+    isComplete,
+    outputLength: output.length,
+    outputPreview: output.slice(0, OUTPUT_PREVIEW_LENGTH),
+  });
+}
+
 export const useAgentStore = create<AgentStore>((set, get) => ({
   ...INITIAL_STATE,
 
@@ -113,7 +144,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     const agentRunner = new AgentRunner({
       agentType: config.agent,
       model: config.model,
-      emitEvents: true,
       logFilePath: config.logFilePath,
       maxOutputBufferBytes: config.memory?.maxOutputBufferBytes,
       maxRetries: config.maxRetries ?? DEFAULTS.maxRetries,
@@ -159,6 +189,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
         isStreaming: false,
         retryCount: agentRunResult.retryCount,
       });
+      publishResult(agentRunResult);
     } catch (error) {
       if (agentRunner.isAborted()) {
         return;
@@ -172,6 +203,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
         isRetrying: false,
         isStreaming: false,
       });
+      eventBus.emit("agent:error", { error: errorMessage, exitCode: null, isFatal: true });
     } finally {
       clearInterval(gitStatsInterval);
       clearTimeout(retry.timer);
