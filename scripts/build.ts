@@ -1,5 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
-import { mkdir, rm, unlink } from "node:fs/promises";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { mkdir, mkdtemp, rm, unlink } from "node:fs/promises";
 import packageJson from "../package.json";
 import { type BuildTarget, config } from "./build.config";
 
@@ -8,6 +11,41 @@ async function cleanupTempFiles(): Promise<void> {
 
   for (const tempFile of tempFiles) {
     await unlink(tempFile);
+  }
+}
+
+async function verifyBinary(buildTarget: BuildTarget, outputPath: string): Promise<void> {
+  if (process.platform === "darwin" && buildTarget.target.startsWith("bun-darwin-")) {
+    const verifyArgs = ["--verify", outputPath];
+
+    if (spawnSync("/usr/bin/codesign", verifyArgs).status !== 0) {
+      execFileSync("/usr/bin/codesign", ["--force", "--sign", "-", outputPath], {
+        stdio: "inherit",
+      });
+      execFileSync("/usr/bin/codesign", verifyArgs, { stdio: "inherit" });
+    }
+  }
+
+  if (buildTarget.target !== `bun-${process.platform}-${process.arch}`) {
+    return;
+  }
+
+  const temporaryHome = await mkdtemp(join(tmpdir(), "ralph-build-"));
+  const launchTimeoutInMs = 10_000;
+
+  try {
+    const versionOutput = execFileSync(resolve(outputPath), ["--version"], {
+      cwd: temporaryHome,
+      env: { ...process.env, HOME: temporaryHome },
+      encoding: "utf8",
+      timeout: launchTimeoutInMs,
+    });
+
+    if (!versionOutput.includes(`ralph v${packageJson.version}`)) {
+      throw new Error(`Unexpected version output from ${outputPath}: ${versionOutput}`);
+    }
+  } finally {
+    await rm(temporaryHome, { recursive: true, force: true });
   }
 }
 
@@ -38,6 +76,7 @@ async function compileTarget(buildTarget: BuildTarget): Promise<boolean> {
     return false;
   }
 
+  await verifyBinary(buildTarget, outputPath);
   console.log(`  -> ${outputPath}\n`);
 
   return true;
