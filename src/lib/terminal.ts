@@ -1,4 +1,4 @@
-const TERMINAL_RESTORE_SEQUENCE = "\x1b[<u\x1b[?2004l\x1b[?2026l\x1b[?25h";
+const TERMINAL_RESTORE_SEQUENCE = "\x1b[?2004l\x1b[?2026l\x1b[?25h";
 
 export interface TerminalInput {
   readonly isTTY?: boolean;

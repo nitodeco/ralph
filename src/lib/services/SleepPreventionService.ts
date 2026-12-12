@@ -20,7 +20,7 @@ function startCaffeinate(): void {
   }
 
   try {
-    caffeinateProcess = spawn("caffeinate", ["-i"], {
+    caffeinateProcess = spawn("caffeinate", ["-i", "-w", String(process.pid)], {
       detached: false,
       stdio: "ignore",
     });

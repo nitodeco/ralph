@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { match } from "ts-pattern";
 import {
   LOCAL_BIN_DIR,
@@ -172,19 +172,12 @@ export async function downloadBinary(
 }
 
 export async function installBinary(binaryData: ArrayBuffer, targetPath: string): Promise<void> {
-  const tempPath = `/tmp/ralph-update-${Date.now()}`;
-
-  await Bun.write(tempPath, binaryData);
-
-  const chmodProcess = Bun.spawn(["chmod", "+x", tempPath]);
-
-  await chmodProcess.exited;
-
-  const targetDirectory = targetPath.substring(0, targetPath.lastIndexOf("/"));
-
-  if (!existsSync(targetDirectory)) {
-    mkdirSync(targetDirectory, { recursive: true });
+  if (!binaryData.byteLength) {
+    throw new Error("Downloaded Ralph binary is empty");
   }
+
+  const targetDirectory = dirname(targetPath);
+  await mkdir(targetDirectory, { recursive: true });
 
   if (!isDirectoryWritable(targetDirectory)) {
     throw new Error(
@@ -192,13 +185,15 @@ export async function installBinary(binaryData: ArrayBuffer, targetPath: string)
     );
   }
 
-  if (existsSync(targetPath)) {
-    unlinkSync(targetPath);
+  const stagingDirectory = await mkdtemp(join(targetDirectory, ".ralph-update-"));
+  const stagedBinary = join(stagingDirectory, "ralph");
+
+  try {
+    await writeFile(stagedBinary, new Uint8Array(binaryData), { mode: 0o755 });
+    await rename(stagedBinary, targetPath);
+  } finally {
+    await rm(stagingDirectory, { force: true, recursive: true });
   }
-
-  const mvProcess = Bun.spawn(["mv", tempPath, targetPath]);
-
-  await mvProcess.exited;
 }
 
 export async function installWithMigration(binaryData: ArrayBuffer): Promise<MigrationResult> {
@@ -283,14 +278,36 @@ export async function checkForUpdateOnStartup(currentVersion: string): Promise<U
   }
 }
 
-export function restartApplication(newBinaryPath?: string): void {
-  const binaryPath = newBinaryPath || getBinaryPath();
-  const args = process.argv.slice(2).filter((arg) => arg !== "update");
+export class UpdateRestart {
+  constructor(readonly binaryPath: string) {}
+}
 
-  spawn(binaryPath, args, {
-    detached: true,
-    stdio: "inherit",
-  }).unref();
+export function getRestartArguments(args: string[]): string[] {
+  const commandIndex = args.findIndex((argument) => !argument.startsWith("-"));
 
-  process.exit(0);
+  if (
+    commandIndex < 0 ||
+    args.at(commandIndex) !== "update" ||
+    (commandIndex > 0 && ["--task", "-t"].includes(args.at(commandIndex - 1) ?? ""))
+  ) {
+    return args;
+  }
+
+  return args.toSpliced(commandIndex, 1);
+}
+
+export function restartApplication(binaryPath: string): never {
+  const args = getRestartArguments(process.argv.slice(2));
+
+  if (process.execve) {
+    process.execve(binaryPath, [binaryPath, ...args], process.env);
+  }
+
+  const result = spawnSync(binaryPath, args, { stdio: "inherit" });
+
+  if (result.error) {
+    console.error(`Could not restart Ralph: ${result.error.message}`);
+  }
+
+  process.exit(result.status ?? 1);
 }

@@ -13,7 +13,7 @@ describe("restoreTerminalInput", () => {
     expect(setRawMode).toHaveBeenCalledWith(false);
     expect(pause).toHaveBeenCalledTimes(1);
     expect(unref).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenCalledWith("\x1b[<u\x1b[?2004l\x1b[?2026l\x1b[?25h");
+    expect(write).toHaveBeenCalledWith("\x1b[?2004l\x1b[?2026l\x1b[?25h");
   });
 
   test("continues restoring modes when an operation throws", () => {

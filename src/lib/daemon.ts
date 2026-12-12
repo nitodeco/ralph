@@ -1,5 +1,4 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { EventEmitter } from "node:events";
 import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +10,6 @@ import {
 import { getErrorMessage } from "./errors.ts";
 import { getLogger } from "./logger.ts";
 import { ensureProjectDirExists } from "./paths.ts";
-import { restoreTerminalInput } from "./terminal.ts";
 import { getProjectRegistryService, isInitialized } from "./services/container.ts";
 import {
   getMemoryMonitorService,
@@ -216,7 +214,9 @@ export function isDaemonProcess(): boolean {
 }
 
 export function cleanupDaemon(): void {
-  deletePidFile();
+  if (isDaemonProcess() && readPidFile() === process.pid) {
+    deletePidFile();
+  }
 }
 
 export interface StopResult {
@@ -315,10 +315,6 @@ export function setShutdownHandler(handler: ShutdownHandler): void {
   shutdownHandlerRef = handler;
 }
 
-export function clearShutdownHandler(): void {
-  shutdownHandlerRef = null;
-}
-
 export function handleShutdown(reason: ShutdownReason): void {
   if (!beginShutdown()) {
     return;
@@ -358,17 +354,10 @@ export function handleShutdown(reason: ShutdownReason): void {
 
   getSleepPreventionService().stop();
   getMemoryMonitorService().stop();
-  deletePidFile();
+  cleanupDaemon();
   logger.info("Shutdown complete", { reason });
 
-  try {
-    if (process.stdout.isTTY) {
-      process.stdout.write("\x1b[2J\x1b[3J\x1b[H");
-    }
-  } finally {
-    restoreTerminalInput();
-    process.exit(reason === "memory_threshold" ? 137 : 0);
-  }
+  process.exit(reason === "memory_threshold" ? 137 : 0);
 }
 
 export function handleShutdownSignal(signal: ShutdownSignal): void {
@@ -393,20 +382,19 @@ export function setupSignalHandlers(): void {
   }
 
   signalHandlersRegistered = true;
+  const processEvents: NodeJS.EventEmitter = process;
   const signals: ShutdownSignal[] = ["SIGTERM", "SIGINT", "SIGHUP"];
 
   for (const signal of signals) {
-    EventEmitter.prototype.on.call(process, signal, () => handleShutdownSignal(signal));
+    processEvents.on(signal, () => handleShutdownSignal(signal));
   }
 
-  EventEmitter.prototype.on.call(process, "exit", () => {
-    restoreTerminalInput();
-
+  processEvents.on("exit", () => {
     if (!isShutdownInProgress()) {
       const logger = getLogger({});
 
       logger.info("Process exiting");
-      deletePidFile();
+      cleanupDaemon();
     }
   });
 }

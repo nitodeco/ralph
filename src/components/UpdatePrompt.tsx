@@ -14,7 +14,7 @@ import {
   getOperatingSystem,
   getRemoveOldBinaryCommand,
   installWithMigration,
-  restartApplication,
+  UpdateRestart,
 } from "@/lib/update.ts";
 import { Message } from "./common/Message.tsx";
 import { ProgressBar } from "./common/ProgressBar.tsx";
@@ -175,9 +175,7 @@ export function UpdatePrompt({
     if (state === "complete" || state === "up_to_date" || state === "error") {
       const timeout = setTimeout(() => {
         if (state === "complete" && updatePerformed && migrationResult) {
-          restartApplication(migrationResult.newPath);
-        } else if (state === "complete" && updatePerformed) {
-          restartApplication();
+          exit(new UpdateRestart(migrationResult.newPath));
         } else {
           handleExit();
         }
@@ -185,7 +183,7 @@ export function UpdatePrompt({
 
       return () => clearTimeout(timeout);
     }
-  }, [state, handleExit, updatePerformed, migrationResult]);
+  }, [state, handleExit, updatePerformed, migrationResult, exit]);
 
   const renderContent = () =>
     match(state)

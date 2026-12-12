@@ -65,6 +65,8 @@ import { InitWizard } from "@/components/InitWizard.tsx";
 import { RunApp } from "@/components/RunApp.tsx";
 import { SetupWizard } from "@/components/SetupWizard.tsx";
 import { UpdatePrompt } from "@/components/UpdatePrompt.tsx";
+import { UpdateRestart, restartApplication } from "@/lib/update.ts";
+import { restoreTerminalInput } from "@/lib/terminal.ts";
 import { useEmergencyQuit } from "@/hooks/index.ts";
 import {
   isBackgroundProcessRunning,
@@ -81,6 +83,8 @@ import { checkRalphDirectoryIntegrity, formatIntegrityIssues } from "@/lib/integ
 import { getLogger } from "@/lib/logger.ts";
 import {
   bootstrapServices,
+  getMemoryMonitorService,
+  IterationTimer,
   getConfigService,
   getOrchestrator,
   getSleepPreventionService,
@@ -122,12 +126,49 @@ function InteractiveApp({ children }: { readonly children: React.ReactNode }): R
   return <>{children}</>;
 }
 
+function cleanupInteractiveApp(): void {
+  try {
+    unmountInk();
+  } finally {
+    IterationTimer.cancel();
+    getSleepPreventionService().stop();
+    getMemoryMonitorService().stop();
+    useAgentStore.getState().stop();
+    getOrchestrator().cleanup();
+  }
+}
+
+function restoreTerminalInputOnExit(): void {
+  restoreTerminalInput();
+}
+
 function renderInteractiveApp(element: React.ReactElement): void {
   if (process.stdout.isTTY && !isDaemonProcess()) {
     clearTerminal();
   }
 
+  const processEvents: NodeJS.EventEmitter = process;
+  processEvents.once("exit", restoreTerminalInputOnExit);
   maybeInkInstance = render(<InteractiveApp>{element}</InteractiveApp>, { exitOnCtrlC: false });
+  void maybeInkInstance
+    .waitUntilExit()
+    .finally(() => {
+      maybeInkInstance = null;
+      cleanupInteractiveApp();
+    })
+    .then((result) => {
+      if (result instanceof UpdateRestart) {
+        processEvents.off("exit", restoreTerminalInputOnExit);
+        restoreTerminalInput();
+        restartApplication(result.binaryPath);
+      }
+
+      process.exit(0);
+    })
+    .catch((error: unknown) => {
+      console.error(getErrorMessage(error));
+      process.exit(1);
+    });
 }
 
 interface RunWithSetupProps {
@@ -374,28 +415,7 @@ function main(): void {
     authSubcommand,
   } = parseArgs(process.argv);
 
-  setShutdownHandler({
-    onShutdown: () => {
-      let unmountError: string | null = null;
-
-      try {
-        unmountInk();
-      } catch (error) {
-        unmountError = getErrorMessage(error);
-      }
-
-      getSleepPreventionService().stop();
-      getOrchestrator().cleanup();
-      const agentStore = useAgentStore.getState();
-
-      agentStore.stop();
-
-      if (unmountError) {
-        getLogger({}).error("Failed to unmount Ink during shutdown", { error: unmountError });
-      }
-    },
-  });
-
+  setShutdownHandler({ onShutdown: cleanupInteractiveApp });
   setupSignalHandlers();
 
   const integrityResult = checkRalphDirectoryIntegrity();
