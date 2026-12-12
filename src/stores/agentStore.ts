@@ -8,7 +8,7 @@ import { getErrorMessage } from "@/lib/errors.ts";
 import type { GitDiffStats } from "@/lib/git-stats.ts";
 import { getGitStatusStats } from "@/lib/git-stats.ts";
 import { getLogger } from "@/lib/logger.ts";
-import { getMaxOutputBytes, truncateOutputBuffer } from "@/lib/memory.ts";
+import { truncateUtf8 } from "@/lib/output-buffer.ts";
 import { isGitRepository } from "@/lib/paths.ts";
 import { buildPrompt } from "@/lib/prompt.ts";
 import { AgentProcessManager, getConfigService, getPrdService } from "@/lib/services/index.ts";
@@ -80,8 +80,10 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
 
   setOutput: (output: string) => {
     const config = getConfigService().get();
-    const maxBytes = getMaxOutputBytes(config.maxOutputHistoryBytes);
-    const truncatedOutput = truncateOutputBuffer(output, maxBytes);
+    const truncatedOutput = truncateUtf8(
+      output,
+      config.maxOutputHistoryBytes ?? DEFAULTS.maxOutputBufferBytes,
+    );
 
     const detectedPhase = detectPhaseFromOutput(output);
 

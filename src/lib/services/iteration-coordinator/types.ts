@@ -1,12 +1,9 @@
 import type { RalphConfig } from "@/types.ts";
-import type { BranchModeConfig } from "../config/types.ts";
 
 export interface IterationCallbackOptions {
   iterations: number;
   config: RalphConfig;
-  skipVerification: boolean;
   branchModeEnabled: boolean;
-  branchModeConfig: BranchModeConfig | null;
 }
 
 export interface IterationCoordinator {

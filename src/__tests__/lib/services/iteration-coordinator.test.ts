@@ -97,11 +97,9 @@ describe("IterationCoordinator", () => {
       const iterationCoordinator = createIterationCoordinator(createMockDependencies());
 
       iterationCoordinator.setupIterationCallbacks({
-        branchModeConfig: null,
         branchModeEnabled: false,
         config: { agent: "cursor" },
         iterations: 10,
-        skipVerification: false,
       });
 
       expect(callbacksCalled.iterationStart.length).toBeGreaterThan(0);
@@ -111,15 +109,41 @@ describe("IterationCoordinator", () => {
       const iterationCoordinator = createIterationCoordinator(createMockDependencies());
 
       iterationCoordinator.setupIterationCallbacks({
-        branchModeConfig: null,
         branchModeEnabled: false,
         config: { agent: "cursor", maxRetries: 5 },
         iterations: 10,
-        skipVerification: true,
       });
 
       expect(iterationCoordinator.getLastRetryContexts()).toEqual([]);
     });
+  });
+
+  test.each(["max_runtime", "max_iterations"])("stops and persists the session on %s", (reason) => {
+    const dependencies = createMockDependencies();
+    const actions: string[] = [];
+    const coordinator = createIterationCoordinator({
+      ...dependencies,
+      stopAgent: () => actions.push("stop"),
+      getIterationStoreState: () => ({
+        ...dependencies.getIterationStoreState(),
+        setCallbacks: (callbacks) => {
+          if (reason === "max_runtime") {
+            callbacks.onMaxRuntime?.();
+          } else {
+            callbacks.onMaxIterations?.();
+          }
+        },
+      }),
+      setAppStoreState: ({ currentSession, appState }) => {
+        actions.push(currentSession?.status ?? appState ?? "unexpected");
+      },
+    });
+    coordinator.setupIterationCallbacks({
+      branchModeEnabled: false,
+      config: { agent: "cursor" },
+      iterations: 10,
+    });
+    expect(actions).toEqual(["stop", "stopped", reason]);
   });
 
   describe("retry context management", () => {

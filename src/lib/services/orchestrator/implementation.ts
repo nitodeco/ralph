@@ -21,7 +21,6 @@ import type { Orchestrator, OrchestratorCallbacks, OrchestratorConfig } from "./
 export function createOrchestrator(): Orchestrator {
   let config: RalphConfig | null = null;
   let iterations = 0;
-  let skipVerification = false;
   let initialized = false;
   let parallelConfig: ParallelExecutionConfig = { enabled: false, maxConcurrentTasks: 1 };
 
@@ -35,7 +34,7 @@ export function createOrchestrator(): Orchestrator {
 
     ({ config } = options);
     ({ iterations } = options);
-    skipVerification = options.skipVerification ?? false;
+    const skipVerification = options.skipVerification ?? false;
     parallelConfig = options.parallelExecution ?? { enabled: false, maxConcurrentTasks: 1 };
     initialized = true;
 
@@ -176,11 +175,9 @@ export function createOrchestrator(): Orchestrator {
     const branchModeManager = getBranchModeManager();
 
     getIterationCoordinator().setupIterationCallbacks({
-      branchModeConfig: branchModeManager.getConfig(),
       branchModeEnabled: branchModeManager.isEnabled(),
       config,
       iterations,
-      skipVerification,
     });
   }
 

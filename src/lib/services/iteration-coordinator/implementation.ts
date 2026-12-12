@@ -1,6 +1,5 @@
 import { getErrorMessage } from "@/lib/errors.ts";
 import {
-  DecompositionHandler,
   LearningHandler,
   TechnicalDebtHandler,
   VerificationHandler,
@@ -31,7 +30,6 @@ import type {
   Prd,
   RalphConfig,
 } from "@/types.ts";
-import type { BranchModeConfig } from "../config/types.ts";
 import {
   getConfigService,
   getPrdService,
@@ -81,6 +79,7 @@ export interface IterationCoordinatorDependencies {
   };
   getIterationStoreState: () => {
     current: number;
+    maxRuntimeMs?: number;
     total: number;
     setCallbacks: (callbacks: {
       onIterationStart?: (iteration: number) => void;
@@ -105,7 +104,6 @@ export function createIterationCoordinator(
 ): IterationCoordinator {
   let lastRetryContexts: IterationLogRetryContext[] = [];
   let lastDecomposition: DecompositionRequest | null = null;
-  let decompositionHandler: DecompositionHandler | null = null;
   let verificationHandler: VerificationHandler | null = null;
   let learningHandler: LearningHandler | null = null;
   let technicalDebtHandler: TechnicalDebtHandler | null = null;
@@ -130,20 +128,10 @@ export function createIterationCoordinator(
   }
 
   function setupIterationCallbacks(options: IterationCallbackOptions): void {
-    const { iterations, config, skipVerification, branchModeEnabled, branchModeConfig } = options;
+    const { iterations, config, branchModeEnabled } = options;
     const iterationStore = dependencies.getIterationStoreState();
 
     cachedConfig = config;
-
-    decompositionHandler = new DecompositionHandler({
-      config,
-      onPrdUpdate: (prd) => {
-        dependencies.setAppStoreState({ prd });
-      },
-      onRestartIteration: () => {
-        dependencies.getIterationStoreState().restartCurrentIteration();
-      },
-    });
 
     verificationHandler = new VerificationHandler({
       onStateChange: (isVerifying, result) => {
@@ -167,25 +155,19 @@ export function createIterationCoordinator(
 
     iterationStore.setCallbacks({
       onAllComplete: () => {
-        handleAllComplete(iterations, config);
+        handleAllComplete(iterations);
       },
       onIterationComplete: (iterationNumber: number) => {
-        handleIterationComplete(
-          iterationNumber,
-          iterations,
-          config,
-          skipVerification,
-          branchModeEnabled,
-        );
+        handleIterationComplete(iterationNumber, iterations, branchModeEnabled);
       },
       onIterationStart: (iterationNumber: number) => {
-        handleIterationStart(iterationNumber, iterations, branchModeEnabled, branchModeConfig);
+        handleIterationStart(iterationNumber, iterations, branchModeEnabled);
       },
       onMaxIterations: () => {
-        handleMaxIterations();
+        finishAtLimit("max_iterations");
       },
       onMaxRuntime: () => {
-        handleMaxRuntime();
+        finishAtLimit("max_runtime");
       },
     });
   }
@@ -194,7 +176,6 @@ export function createIterationCoordinator(
     iterationNumber: number,
     totalIterations: number,
     branchModeEnabled: boolean,
-    _branchModeConfig: BranchModeConfig | null,
   ): void {
     const appState = dependencies.getAppStoreState();
     const config = cachedConfig ?? getConfigService().get();
@@ -253,8 +234,6 @@ export function createIterationCoordinator(
   function handleIterationComplete(
     iterationNumber: number,
     totalIterations: number,
-    _config: RalphConfig,
-    _skipVerification: boolean,
     branchModeEnabled: boolean,
   ): void {
     const appState = dependencies.getAppStoreState();
@@ -403,7 +382,7 @@ export function createIterationCoordinator(
     }
   }
 
-  function handleAllComplete(totalIterations: number, _config: RalphConfig): void {
+  function handleAllComplete(totalIterations: number): void {
     const appState = dependencies.getAppStoreState();
 
     dependencies.stopAgent();
@@ -464,7 +443,7 @@ export function createIterationCoordinator(
     dependencies.setAppStoreState({ appState: "complete" });
   }
 
-  function handleMaxIterations(): void {
+  function finishAtLimit(reason: "max_iterations" | "max_runtime"): void {
     const appState = dependencies.getAppStoreState();
     const iterationState = dependencies.getIterationStoreState();
 
@@ -472,11 +451,20 @@ export function createIterationCoordinator(
     const config = cachedConfig ?? getConfigService().get();
     const logger = getLogger({ logFilePath: config.logFilePath });
 
-    logger.logMaxIterationsReached(iterationState.total);
+    if (reason === "max_runtime") {
+      logger.info("Max runtime limit reached", {
+        completedIterations: iterationState.current,
+        maxRuntimeMs: iterationState.maxRuntimeMs,
+      });
+    } else {
+      logger.logMaxIterationsReached(iterationState.total);
+    }
+
     const currentPrd = getPrdService().reload();
 
     sendNotifications(config.notifications, "max_iterations", currentPrd?.project, {
       completedIterations: iterationState.current,
+      ...(reason === "max_runtime" && { reason }),
       totalIterations: iterationState.total,
     });
 
@@ -490,40 +478,7 @@ export function createIterationCoordinator(
       dependencies.setAppStoreState({ currentSession: stoppedSession });
     }
 
-    dependencies.setAppStoreState({ appState: "max_iterations" });
-  }
-
-  function handleMaxRuntime(): void {
-    const appState = dependencies.getAppStoreState();
-    const iterationState = dependencies.getIterationStoreState();
-
-    dependencies.stopAgent();
-    const config = cachedConfig ?? getConfigService().get();
-    const logger = getLogger({ logFilePath: config.logFilePath });
-
-    logger.info("Max runtime limit reached", {
-      completedIterations: iterationState.current,
-      maxRuntimeMs: (iterationState as { maxRuntimeMs?: number }).maxRuntimeMs,
-    });
-    const currentPrd = getPrdService().reload();
-
-    sendNotifications(config.notifications, "max_iterations", currentPrd?.project, {
-      completedIterations: iterationState.current,
-      reason: "max_runtime",
-      totalIterations: iterationState.total,
-    });
-
-    if (appState.currentSession) {
-      getSessionManager().recordUsageStatistics(appState.currentSession, currentPrd, "stopped");
-
-      const sessionService = getSessionService();
-      const stoppedSession = sessionService.updateStatus(appState.currentSession, "stopped");
-
-      sessionService.save(stoppedSession);
-      dependencies.setAppStoreState({ currentSession: stoppedSession });
-    }
-
-    dependencies.setAppStoreState({ appState: "max_runtime" });
+    dependencies.setAppStoreState({ appState: reason });
   }
 
   function getLastRetryContexts(): IterationLogRetryContext[] {
@@ -547,10 +502,8 @@ export function createIterationCoordinator(
   function clearState(): void {
     lastRetryContexts = [];
     lastDecomposition = null;
-    decompositionHandler?.reset();
     verificationHandler?.reset();
     technicalDebtHandler?.reset();
-    decompositionHandler = null;
     verificationHandler = null;
     learningHandler = null;
     technicalDebtHandler = null;
