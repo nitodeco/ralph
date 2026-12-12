@@ -125,6 +125,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
       model: config.model,
       emitEvents: true,
       logFilePath: config.logFilePath,
+      maxOutputBufferBytes: config.memory?.maxOutputBufferBytes,
       maxRetries: config.maxRetries ?? DEFAULTS.maxRetries,
       onOutput: get().setOutput,
       onRetry: (count, max, delay) => {

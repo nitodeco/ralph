@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { OUTPUT_BUFFER_END_RATIO } from "@/lib/constants/ui.ts";
+import { truncateUtf8 } from "./output-buffer.ts";
 import { eventBus } from "./events.ts";
 import { getLogger } from "./logger.ts";
 import { AgentProcessManager } from "./services/AgentProcessManager.ts";
@@ -103,32 +103,7 @@ export function truncateOutputBuffer(
   output: string,
   maxBytes: number = DEFAULT_MAX_OUTPUT_BUFFER_BYTES,
 ): string {
-  const encoder = new TextEncoder();
-  const bytes = encoder.encode(output);
-
-  if (bytes.length <= maxBytes) {
-    return output;
-  }
-
-  const truncationMessage = "\n... [output truncated due to size limit] ...\n";
-  const truncationBytes = encoder.encode(truncationMessage);
-  const availableBytes = maxBytes - truncationBytes.length;
-
-  if (availableBytes <= 0) {
-    return truncationMessage;
-  }
-
-  const keepFromEndBytes = Math.floor(availableBytes * OUTPUT_BUFFER_END_RATIO);
-  const keepFromStartBytes = availableBytes - keepFromEndBytes;
-
-  const startPart = bytes.slice(0, keepFromStartBytes);
-  const endPart = bytes.slice(bytes.length - keepFromEndBytes);
-
-  const decoder = new TextDecoder();
-  const startText = decoder.decode(startPart);
-  const endText = decoder.decode(endPart);
-
-  return startText + truncationMessage + endText;
+  return truncateUtf8(output, maxBytes);
 }
 
 const TEMP_FILE_PATTERNS = [/^\.tmp/, /\.tmp$/, /^temp_/, /_temp$/];
