@@ -209,6 +209,7 @@ function validateMemoryConfig(config: unknown, errors: ConfigValidationError[]):
 
   const memoryConfig = config as MemoryConfig;
 
+  validatePositiveInteger(memoryConfig.memoryThresholdMb, "memory.memoryThresholdMb", errors);
   validatePositiveInteger(memoryConfig.maxOutputBufferBytes, "memory.maxOutputBufferBytes", errors);
   validatePositiveInteger(
     memoryConfig.memoryWarningThresholdMb,
