@@ -3,6 +3,7 @@ import { isStreamJsonMessage } from "@/lib/type-guards.ts";
 export interface StreamJsonMessage {
   type: string;
   subtype?: string;
+  item?: { type: string; text?: string };
   text?: string;
   message?: {
     role: string;
@@ -23,15 +24,24 @@ export function parseStreamJsonLine(line: string): string | null {
       return line;
     }
 
-    if (parsed.type === "assistant" && parsed.message?.content) {
-      const textContent = parsed.message.content.find((content) => content.type === "text");
-
-      if (textContent?.text) {
-        return textContent.text;
-      }
+    if (parsed.type === "item.completed" && parsed.item?.type === "agent_message") {
+      return typeof parsed.item.text === "string" ? parsed.item.text : null;
     }
 
-    if (parsed.type === "result" && parsed.subtype === "success" && parsed.result) {
+    if (parsed.type === "assistant" && Array.isArray(parsed.message?.content)) {
+      return (
+        parsed.message.content
+          .filter((block) => block?.type === "text" && typeof block.text === "string")
+          .map((block) => block.text)
+          .join("") || null
+      );
+    }
+
+    if (
+      parsed.type === "result" &&
+      parsed.subtype === "success" &&
+      typeof parsed.result === "string"
+    ) {
       return parsed.result;
     }
 
