@@ -14,7 +14,6 @@ import type {
   ParallelExecutionManager,
   ParallelExecutionSummary,
   ParallelGroupState,
-  ParallelTaskResult,
   RecordTaskCompleteResult,
   StartGroupResult,
 } from "./types.ts";
@@ -38,7 +37,6 @@ export function createParallelExecutionManager(
   let currentParallelGroup: ParallelGroupState | null = null;
   let parallelExecutionGroups: PrdTask[][] = [];
   let currentGroupIndex = 0;
-  const parallelTaskResults = new Map<string, ParallelTaskResult>();
   let cachedConfig: RalphConfig | null = null;
 
   function isEnabled(): boolean {
@@ -68,10 +66,17 @@ export function createParallelExecutionManager(
     const ralphConfig = cachedConfig ?? getConfigService().get();
     const logger = getLogger({ logFilePath: ralphConfig.logFilePath });
 
-    parallelConfig = config;
+    currentGroupIndex = 0;
+    currentParallelGroup = null;
+    parallelExecutionGroups = [];
+    parallelConfig = { enabled: false, maxConcurrentTasks: 1 };
 
     if (!config.enabled) {
       return { isValid: true };
+    }
+
+    if (!Number.isSafeInteger(config.maxConcurrentTasks) || config.maxConcurrentTasks < 1) {
+      return { isValid: false, error: "Concurrency must be a positive integer" };
     }
 
     const validationResult = validateDependencies(prd);
@@ -88,8 +93,15 @@ export function createParallelExecutionManager(
       return { error: `Invalid task dependencies: ${errorMessages}`, isValid: false };
     }
 
-    parallelExecutionGroups = getParallelExecutionGroups(prd);
-    currentGroupIndex = 0;
+    parallelConfig = config;
+    parallelExecutionGroups = getParallelExecutionGroups(prd).flatMap((group) =>
+      Array.from({ length: Math.ceil(group.length / config.maxConcurrentTasks) }, (_, batchIndex) =>
+        group.slice(
+          batchIndex * config.maxConcurrentTasks,
+          (batchIndex + 1) * config.maxConcurrentTasks,
+        ),
+      ),
+    );
 
     logger.info("Initialized parallel execution", {
       maxConcurrentTasks: config.maxConcurrentTasks,
@@ -116,6 +128,10 @@ export function createParallelExecutionManager(
     const config = cachedConfig ?? getConfigService().get();
     const logger = getLogger({ logFilePath: config.logFilePath });
 
+    if (currentParallelGroup) {
+      return { groupIndex: currentGroupIndex, started: false, tasks: [] };
+    }
+
     if (currentGroupIndex >= parallelExecutionGroups.length) {
       logger.info("All parallel groups completed");
 
@@ -131,22 +147,18 @@ export function createParallelExecutionManager(
       return startNextGroup();
     }
 
-    const tasksToExecute = currentGroup.slice(0, parallelConfig.maxConcurrentTasks);
-
     currentParallelGroup = {
       completedTaskIds: new Set(),
       failedTaskIds: new Set(),
       groupIndex: currentGroupIndex,
       startTime: Date.now(),
-      tasks: tasksToExecute,
+      tasks: currentGroup,
     };
-
-    parallelTaskResults.clear();
 
     logger.info("Starting parallel group", {
       groupIndex: currentGroupIndex,
-      taskCount: tasksToExecute.length,
-      taskTitles: tasksToExecute.map((task) => task.title),
+      taskCount: currentGroup.length,
+      taskTitles: currentGroup.map((task) => task.title),
     });
 
     const appState = dependencies.getAppStoreState();
@@ -162,7 +174,7 @@ export function createParallelExecutionManager(
       dependencies.setAppStoreState({ currentSession: updatedSession });
     }
 
-    return { groupIndex: currentGroupIndex, started: true, tasks: tasksToExecute };
+    return { groupIndex: currentGroupIndex, started: true, tasks: currentGroup };
   }
 
   function recordTaskStart(task: PrdTask, processId: string): void {
@@ -180,7 +192,10 @@ export function createParallelExecutionManager(
 
     if (appState.currentSession) {
       const sessionService = getSessionService();
-      const taskIndex = appState.prd?.tasks.findIndex((t) => t.title === task.title) ?? -1;
+      const taskIndex =
+        appState.prd?.tasks.findIndex((candidate) =>
+          task.id ? candidate.id === task.id : candidate.title === task.title,
+        ) ?? -1;
       const updatedSession = sessionService.startTaskExecution(appState.currentSession, {
         processId,
         taskId: task.id ?? `task-${taskIndex}`,
@@ -251,12 +266,15 @@ export function createParallelExecutionManager(
       return { allSucceeded: false, groupComplete: true };
     }
 
-    parallelTaskResults.set(taskId, {
-      error: error ?? null,
-      success: wasSuccessful,
-      taskId,
-      taskTitle,
-    });
+    if (
+      currentParallelGroup.completedTaskIds.has(taskId) ||
+      currentParallelGroup.failedTaskIds.has(taskId) ||
+      !currentParallelGroup.tasks.some((task) =>
+        task.id ? task.id === taskId : task.title === taskTitle,
+      )
+    ) {
+      return { allSucceeded: currentParallelGroup.failedTaskIds.size === 0, groupComplete: false };
+    }
 
     if (wasSuccessful) {
       currentParallelGroup.completedTaskIds.add(taskId);
@@ -346,7 +364,6 @@ export function createParallelExecutionManager(
     currentParallelGroup = null;
     parallelExecutionGroups = [];
     currentGroupIndex = 0;
-    parallelTaskResults.clear();
 
     const appState = dependencies.getAppStoreState();
 
@@ -364,7 +381,6 @@ export function createParallelExecutionManager(
     currentParallelGroup = null;
     parallelExecutionGroups = [];
     currentGroupIndex = 0;
-    parallelTaskResults.clear();
     cachedConfig = null;
   }
 
