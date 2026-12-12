@@ -3,12 +3,6 @@ export { AgentProcessManager } from "./AgentProcessManager.ts";
 export {
   bootstrapServices,
   bootstrapTestServices,
-  type IterationCoordinatorStoreDependencies,
-  type ParallelExecutionManagerStoreDependencies,
-  type SessionManagerStoreDependencies,
-  setIterationCoordinatorDependencies,
-  setParallelExecutionManagerDependencies,
-  setSessionManagerDependencies,
   type TestServiceOverrides,
   teardownTestServices,
 } from "./bootstrap.ts";

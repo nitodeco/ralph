@@ -8,7 +8,6 @@ import {
   createParallelExecutionManager,
   createPrdService,
   getOrchestrator,
-  setParallelExecutionManagerDependencies,
   teardownTestServices,
 } from "@/lib/services/index.ts";
 import { useAppStore } from "@/stores/appStore.ts";
@@ -58,34 +57,11 @@ function createMockSession() {
 
 describe("orchestrator parallel execution", () => {
   beforeEach(() => {
-    setParallelExecutionManagerDependencies({
-      getAppStoreState: () => {
-        const state = useAppStore.getState();
-
-        return {
-          currentSession: state.currentSession,
-          prd: state.prd,
-        };
-      },
-      setAppStoreState: (newState) => {
-        useAppStore.setState(newState);
-      },
-    });
-
     bootstrapTestServices({
       orchestrator: createOrchestrator(),
       parallelExecutionManager: createParallelExecutionManager({
-        getAppStoreState: () => {
-          const state = useAppStore.getState();
-
-          return {
-            currentSession: state.currentSession,
-            prd: state.prd,
-          };
-        },
-        setAppStoreState: (newState) => {
-          useAppStore.setState(newState);
-        },
+        getAppStoreState: useAppStore.getState,
+        setAppStoreState: useAppStore.setState,
       }),
       prd: createPrdService(),
       session: {
