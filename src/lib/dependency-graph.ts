@@ -78,10 +78,8 @@ export function buildDependencyGraph(prd: Prd): DependencyGraph {
     const nodeId = getTaskIdentifier(task, taskIndex);
 
     for (const dependencyId of task.dependsOn) {
-      if (nodes.has(dependencyId)) {
-        edges.get(nodeId)?.add(dependencyId);
-        reverseEdges.get(dependencyId)?.add(nodeId);
-      }
+      edges.get(nodeId)?.add(dependencyId);
+      reverseEdges.get(dependencyId)?.add(nodeId);
     }
   }
 
@@ -231,37 +229,7 @@ export function getTopologicalOrder(prd: Prd): PrdTask[] {
 }
 
 export function getReadyTasks(prd: Prd): TaskWithDependencyInfo[] {
-  const graph = buildDependencyGraph(prd);
-  const readyTasks: TaskWithDependencyInfo[] = [];
-
-  for (const [nodeId, node] of graph.nodes) {
-    if (node.task.done) {
-      continue;
-    }
-
-    const dependencies = graph.edges.get(nodeId) ?? new Set();
-    const blockedBy: string[] = [];
-
-    for (const dependencyId of dependencies) {
-      const dependencyNode = graph.nodes.get(dependencyId);
-
-      if (dependencyNode && !dependencyNode.task.done) {
-        blockedBy.push(dependencyNode.task.title);
-      }
-    }
-
-    const isReady = blockedBy.length === 0;
-
-    readyTasks.push({
-      blockedBy,
-      dependencyIds: [...dependencies],
-      index: node.index,
-      isReady,
-      task: node.task,
-    });
-  }
-
-  return readyTasks.filter((taskInfo) => taskInfo.isReady);
+  return getAllTasksWithDependencyInfo(prd).filter(({ task, isReady }) => !task.done && isReady);
 }
 
 export function getAllTasksWithDependencyInfo(prd: Prd): TaskWithDependencyInfo[] {
@@ -275,8 +243,8 @@ export function getAllTasksWithDependencyInfo(prd: Prd): TaskWithDependencyInfo[
     for (const dependencyId of dependencies) {
       const dependencyNode = graph.nodes.get(dependencyId);
 
-      if (dependencyNode && !dependencyNode.task.done) {
-        blockedBy.push(dependencyNode.task.title);
+      if (!dependencyNode?.task.done) {
+        blockedBy.push(dependencyNode?.task.title ?? dependencyId);
       }
     }
 
@@ -291,7 +259,7 @@ export function getAllTasksWithDependencyInfo(prd: Prd): TaskWithDependencyInfo[
     });
   }
 
-  return tasksWithInfo.toSorted((a, b) => a.index - b.index);
+  return tasksWithInfo;
 }
 
 export function getBlockedTasks(prd: Prd): TaskWithDependencyInfo[] {
@@ -371,8 +339,8 @@ export function canExecuteTask(prd: Prd, taskId: string): { canExecute: boolean;
   for (const dependencyId of dependencies) {
     const dependencyNode = graph.nodes.get(dependencyId);
 
-    if (dependencyNode && !dependencyNode.task.done) {
-      incompleteDependencies.push(dependencyNode.task.title);
+    if (!dependencyNode?.task.done) {
+      incompleteDependencies.push(dependencyNode?.task.title ?? dependencyId);
     }
   }
 
@@ -387,75 +355,58 @@ export function canExecuteTask(prd: Prd, taskId: string): { canExecute: boolean;
 }
 
 export function getExecutionOrder(prd: Prd): PrdTask[] {
-  const topologicalOrder = getTopologicalOrder(prd);
-
-  return topologicalOrder.filter((task) => !task.done);
+  return getParallelExecutionGroups(prd).flat();
 }
 
 export function getParallelExecutionGroups(prd: Prd): PrdTask[][] {
+  const { nodes, edges, reverseEdges } = buildDependencyGraph(prd);
+  const remainingCountById = new Map<string, number>();
+  const ready: TaskNode[] = [];
   const groups: PrdTask[][] = [];
-  const completed = new Set<string>();
 
-  const incompleteTasks = prd.tasks.filter((task) => !task.done);
-  const taskIdIndex = buildTaskIdIndex(prd.tasks);
+  for (const [taskId, node] of nodes) {
+    if (node.task.done) {
+      continue;
+    }
 
-  for (const task of prd.tasks) {
-    if (task.done && task.id) {
-      completed.add(task.id);
+    const remainingCount = Array.from(edges.get(taskId) ?? []).filter(
+      (dependencyId) => !nodes.get(dependencyId)?.task.done,
+    ).length;
+
+    if (remainingCount === 0) {
+      ready.push(node);
+    } else {
+      remainingCountById.set(taskId, remainingCount);
     }
   }
 
-  let remainingTasks = [...incompleteTasks];
+  while (ready.length > 0) {
+    const group = ready
+      .splice(0)
+      .sort(
+        (left, right) =>
+          (left.task.priority ?? Number.MAX_SAFE_INTEGER) -
+            (right.task.priority ?? Number.MAX_SAFE_INTEGER) || left.index - right.index,
+      );
+    groups.push(group.map(({ task }) => task));
 
-  while (remainingTasks.length > 0) {
-    const readyInThisRound: PrdTask[] = [];
+    for (const { task, index } of group) {
+      for (const dependentId of reverseEdges.get(getTaskIdentifier(task, index)) ?? []) {
+        const maybeCount = remainingCountById.get(dependentId);
+        const maybeDependent = nodes.get(dependentId);
 
-    for (const task of remainingTasks) {
-      const dependencies = task.dependsOn ?? [];
-      const isAllDependenciesMet = dependencies.every((depId) => {
-        if (completed.has(depId)) {
-          return true;
+        if (maybeCount === undefined || !maybeDependent) {
+          continue;
         }
 
-        const depIndex = taskIdIndex.get(depId);
-
-        if (depIndex === undefined) {
-          return true;
+        if (maybeCount === 1) {
+          ready.push(maybeDependent);
+          remainingCountById.delete(dependentId);
+        } else {
+          remainingCountById.set(dependentId, maybeCount - 1);
         }
-
-        const depTask = prd.tasks.at(depIndex);
-
-        return depTask?.done === true;
-      });
-
-      if (isAllDependenciesMet) {
-        readyInThisRound.push(task);
       }
     }
-
-    if (readyInThisRound.length === 0 && remainingTasks.length > 0) {
-      break;
-    }
-
-    const sortedGroup = readyInThisRound.toSorted((a, b) => {
-      const priorityA = a.priority ?? Number.MAX_SAFE_INTEGER;
-      const priorityB = b.priority ?? Number.MAX_SAFE_INTEGER;
-
-      return priorityA - priorityB;
-    });
-
-    groups.push(sortedGroup);
-
-    for (const task of readyInThisRound) {
-      if (task.id) {
-        completed.add(task.id);
-      }
-    }
-
-    const readyIds = new Set(readyInThisRound.map((t) => t.id).filter(Boolean));
-    const readyTitles = new Set(readyInThisRound.map((t) => t.title));
-
-    remainingTasks = remainingTasks.filter((t) => !readyIds.has(t.id) && !readyTitles.has(t.title));
   }
 
   return groups;
