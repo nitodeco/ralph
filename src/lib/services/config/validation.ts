@@ -132,7 +132,11 @@ function validateBoolean(value: unknown, fieldName: string, errors: ConfigValida
   }
 }
 
-function validateUrl(value: unknown, fieldName: string, errors: ConfigValidationError[]): void {
+function validateWebhookUrl(
+  value: unknown,
+  fieldName: string,
+  errors: ConfigValidationError[],
+): void {
   if (value === undefined || value === null || value === "") {
     return;
   }
@@ -141,7 +145,6 @@ function validateUrl(value: unknown, fieldName: string, errors: ConfigValidation
     errors.push({
       field: fieldName,
       message: `must be a string`,
-      value,
     });
 
     return;
@@ -154,14 +157,12 @@ function validateUrl(value: unknown, fieldName: string, errors: ConfigValidation
       errors.push({
         field: fieldName,
         message: `must be a valid HTTP or HTTPS URL`,
-        value,
       });
     }
   } catch {
     errors.push({
       field: fieldName,
       message: `must be a valid URL`,
-      value,
     });
   }
 }
@@ -188,7 +189,7 @@ function validateNotificationConfig(config: unknown, errors: ConfigValidationErr
     "notifications.systemNotification",
     errors,
   );
-  validateUrl(notificationConfig.webhookUrl, "notifications.webhookUrl", errors);
+  validateWebhookUrl(notificationConfig.webhookUrl, "notifications.webhookUrl", errors);
   validateString(notificationConfig.markerFilePath, "notifications.markerFilePath", errors);
 }
 
