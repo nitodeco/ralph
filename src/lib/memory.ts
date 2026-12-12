@@ -1,80 +1,45 @@
 import { existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { truncateUtf8 } from "./output-buffer.ts";
-import { eventBus } from "./events.ts";
 import { getLogger } from "./logger.ts";
-import { AgentProcessManager } from "./services/AgentProcessManager.ts";
+import { DEFAULTS } from "./services/config/constants.ts";
+import type { MemoryConfig } from "./services/config/types.ts";
 import { getProjectRegistryService, isInitialized } from "./services/container.ts";
-import { IterationTimer } from "./services/IterationTimer.ts";
 
-export const DEFAULT_MAX_OUTPUT_BUFFER_BYTES = 5 * 1024 * 1024;
-export const DEFAULT_MEMORY_WARNING_THRESHOLD_MB = 500;
-export const DEFAULT_ENABLE_GC_HINTS = true;
+const MEMORY_CRITICAL_THRESHOLD_MB = 1_024;
+const BYTES_PER_MB = 1_024 * 1_024;
+const MEMORY_PRESSURE_RATIO = 0.8;
 
-const MEMORY_CRITICAL_THRESHOLD_MB = 1024;
+type CleanupOptions = MemoryConfig & { logFilePath?: string };
 
-interface MemoryUsage {
-  heapUsedMB: number;
-  heapTotalMB: number;
-  rssMB: number;
-  externalMB: number;
+function getHeapUsageMb(): number {
+  return Math.round(process.memoryUsage().heapUsed / BYTES_PER_MB);
 }
 
-interface MemoryConfig {
-  maxOutputBufferBytes?: number;
-  memoryWarningThresholdMb?: number;
-  enableGarbageCollectionHints?: boolean;
-  logFilePath?: string;
-}
+function checkMemoryUsage(config: CleanupOptions): "ok" | "warning" | "critical" {
+  const heapUsedMB = getHeapUsageMb();
+  const logger = getLogger({ logFilePath: config.logFilePath });
+  const warningThreshold = config.memoryWarningThresholdMb ?? DEFAULTS.memoryWarningThresholdMb;
 
-export function getMemoryUsage(): MemoryUsage {
-  const memUsage = process.memoryUsage();
-
-  return {
-    externalMB: Math.round(memUsage.external / 1024 / 1024),
-    heapTotalMB: Math.round(memUsage.heapTotal / 1024 / 1024),
-    heapUsedMB: Math.round(memUsage.heapUsed / 1024 / 1024),
-    rssMB: Math.round(memUsage.rss / 1024 / 1024),
-  };
-}
-
-export function checkMemoryUsage(config?: MemoryConfig): {
-  level: "ok" | "warning" | "critical";
-  usage: MemoryUsage;
-} {
-  const usage = getMemoryUsage();
-  const logger = getLogger({ logFilePath: config?.logFilePath });
-  const warningThreshold = config?.memoryWarningThresholdMb ?? DEFAULT_MEMORY_WARNING_THRESHOLD_MB;
-
-  if (usage.heapUsedMB >= MEMORY_CRITICAL_THRESHOLD_MB) {
+  if (heapUsedMB >= MEMORY_CRITICAL_THRESHOLD_MB) {
     logger.warn("Critical memory usage detected", {
-      heapUsedMB: usage.heapUsedMB,
+      heapUsedMB,
       thresholdMB: MEMORY_CRITICAL_THRESHOLD_MB,
     });
 
-    return { level: "critical", usage };
+    return "critical";
   }
 
-  if (warningThreshold > 0 && usage.heapUsedMB >= warningThreshold) {
-    logger.warn("High memory usage detected", {
-      heapUsedMB: usage.heapUsedMB,
-      thresholdMB: warningThreshold,
-    });
+  if (warningThreshold > 0 && heapUsedMB >= warningThreshold) {
+    logger.warn("High memory usage detected", { heapUsedMB, thresholdMB: warningThreshold });
 
-    return { level: "warning", usage };
+    return "warning";
   }
 
-  return { level: "ok", usage };
+  return "ok";
 }
 
-export function triggerGarbageCollection(config?: MemoryConfig): void {
-  const enableGcHints = config?.enableGarbageCollectionHints ?? DEFAULT_ENABLE_GC_HINTS;
-
-  if (!enableGcHints) {
-    return;
-  }
-
+function triggerGarbageCollection(): void {
   if (typeof Bun !== "undefined" && typeof Bun.gc === "function") {
     Bun.gc(true);
   } else if (typeof global !== "undefined" && typeof global.gc === "function") {
@@ -82,48 +47,16 @@ export function triggerGarbageCollection(config?: MemoryConfig): void {
   }
 }
 
-export function isMemoryPressureHigh(config?: MemoryConfig): boolean {
-  const usage = getMemoryUsage();
-  const threshold = config?.memoryWarningThresholdMb ?? DEFAULT_MEMORY_WARNING_THRESHOLD_MB;
-
-  return usage.heapUsedMB >= threshold * 0.8;
-}
-
-export function performAggressiveCleanup(config?: MemoryConfig): void {
-  triggerGarbageCollection(config);
-  triggerGarbageCollection(config);
-}
-
-export function performMemoryCleanup(config?: MemoryConfig): void {
-  triggerGarbageCollection(config);
-  checkMemoryUsage(config);
-}
-
-export function truncateOutputBuffer(
-  output: string,
-  maxBytes: number = DEFAULT_MAX_OUTPUT_BUFFER_BYTES,
-): string {
-  return truncateUtf8(output, maxBytes);
-}
-
 const TEMP_FILE_PATTERNS = [/^\.tmp/, /\.tmp$/, /^temp_/, /_temp$/];
 
-export function cleanupTempFiles(): number {
+function cleanupTempFiles(): number {
   let cleanedCount = 0;
 
-  let maybeProjectDir: string | null = null;
+  const maybeProjectDir = isInitialized()
+    ? getProjectRegistryService().getProjectDir()
+    : join(homedir(), ".ralph", "default");
 
-  if (isInitialized()) {
-    maybeProjectDir = getProjectRegistryService().getProjectDir();
-  } else {
-    maybeProjectDir = join(homedir(), ".ralph", "default");
-  }
-
-  if (maybeProjectDir === null) {
-    return cleanedCount;
-  }
-
-  if (!existsSync(maybeProjectDir)) {
+  if (!maybeProjectDir || !existsSync(maybeProjectDir)) {
     return cleanedCount;
   }
 
@@ -155,98 +88,18 @@ export function cleanupTempFiles(): number {
   return cleanedCount;
 }
 
-export function performIterationCleanup(config?: MemoryConfig): {
-  memoryStatus: "ok" | "warning" | "critical";
-  tempFilesRemoved: number;
-} {
+export function performIterationCleanup(config: CleanupOptions = {}) {
   const tempFilesRemoved = cleanupTempFiles();
 
-  if (isMemoryPressureHigh(config)) {
-    performAggressiveCleanup(config);
-  } else {
-    triggerGarbageCollection(config);
-  }
+  if (config.enableGarbageCollectionHints ?? DEFAULTS.enableGcHints) {
+    const thresholdMb = config.memoryWarningThresholdMb ?? DEFAULTS.memoryWarningThresholdMb;
 
-  const { level: memoryStatus } = checkMemoryUsage(config);
-
-  return {
-    memoryStatus,
-    tempFilesRemoved,
-  };
-}
-
-export function getMaxOutputBytes(configValue?: number): number {
-  return configValue ?? DEFAULT_MAX_OUTPUT_BUFFER_BYTES;
-}
-
-export interface SessionCleanupResult {
-  eventListenersCleared: boolean;
-  timersCleared: boolean;
-  processManagerReset: boolean;
-  gcTriggered: boolean;
-}
-
-export function performSessionCleanup(config?: MemoryConfig): SessionCleanupResult {
-  const logger = getLogger({ logFilePath: config?.logFilePath });
-
-  const cleanupResult: SessionCleanupResult = {
-    eventListenersCleared: false,
-    gcTriggered: false,
-    processManagerReset: false,
-    timersCleared: false,
-  };
-
-  try {
-    const listenerCountBefore = eventBus.getListenerCount();
-
-    eventBus.removeAllListeners();
-    cleanupResult.eventListenersCleared = true;
-
-    if (listenerCountBefore > 0) {
-      logger.debug("Cleared event listeners", { count: listenerCountBefore });
+    if (getHeapUsageMb() >= thresholdMb * MEMORY_PRESSURE_RATIO) {
+      triggerGarbageCollection();
     }
-  } catch (error) {
-    logger.warn("Failed to clear event listeners", { error: String(error) });
+
+    triggerGarbageCollection();
   }
 
-  try {
-    IterationTimer.reset();
-    cleanupResult.timersCleared = true;
-  } catch (error) {
-    logger.warn("Failed to reset iteration timer", { error: String(error) });
-  }
-
-  try {
-    AgentProcessManager.reset();
-    cleanupResult.processManagerReset = true;
-  } catch (error) {
-    logger.warn("Failed to reset agent process manager", { error: String(error) });
-  }
-
-  try {
-    triggerGarbageCollection(config);
-    cleanupResult.gcTriggered = true;
-  } catch (error) {
-    logger.warn("Failed to trigger garbage collection", { error: String(error) });
-  }
-
-  return cleanupResult;
-}
-
-export interface MemoryDiagnostics {
-  memoryUsage: MemoryUsage;
-  eventListenerCount: number;
-  eventListenerStats: Record<string, number>;
-  hasActiveProcess: boolean;
-  hasActiveTimer: boolean;
-}
-
-export function getMemoryDiagnostics(): MemoryDiagnostics {
-  return {
-    eventListenerCount: eventBus.getListenerCount(),
-    eventListenerStats: eventBus.getListenerStats(),
-    hasActiveProcess: AgentProcessManager.isRunning(),
-    hasActiveTimer: IterationTimer.isProjectComplete() === false,
-    memoryUsage: getMemoryUsage(),
-  };
+  return { memoryStatus: checkMemoryUsage(config), tempFilesRemoved };
 }

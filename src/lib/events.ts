@@ -81,16 +81,6 @@ class TypedEventEmitter {
 
     return totalCount;
   }
-
-  getListenerStats(): Record<string, number> {
-    const stats: Record<string, number> = {};
-
-    for (const [eventName, handlersSet] of this.handlers.entries()) {
-      stats[eventName] = handlersSet.size;
-    }
-
-    return stats;
-  }
 }
 
 export const eventBus = new TypedEventEmitter();
