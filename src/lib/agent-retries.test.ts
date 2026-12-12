@@ -35,7 +35,7 @@ test("persistent failure stops after the configured retries with exponential del
     [2, 2, 2],
   ]);
   expect(result).toMatchObject({ success: false, retryCount: 2, isFatal: true });
-  expect(AgentProcessManager.getProcess()).toBeNull();
+  expect(AgentProcessManager.isRunning()).toBeFalse();
 });
 
 test("successful retry retains its count after process cleanup", async () => {
@@ -67,8 +67,9 @@ test("reset during retry cancels the old wait without touching a replacement run
   });
 
   expect(await runner.run("fixture")).toMatchObject({ success: false, retryCount: 1 });
+  const replacement = AgentProcessManager.reset();
   runner.abort();
-  expect(AgentProcessManager.isAborted()).toBeFalse();
+  expect(replacement.aborted).toBeFalse();
 });
 
 test("reset preserves escalation for an agent that ignores termination", async () => {
@@ -83,10 +84,8 @@ test("reset preserves escalation for an agent that ignores termination", async (
 
   try {
     await child.stdout.getReader().read();
-    AgentProcessManager.setProcess(child);
-    AgentProcessManager.setAborted(true);
-    AgentProcessManager.setAborted(false);
-    expect(AgentProcessManager.isAborted()).toBeFalse();
+    AgentProcessManager.attach(child);
+    expect(AgentProcessManager.isRunning()).toBeTrue();
     AgentProcessManager.kill();
     AgentProcessManager.reset();
     await child.exited;
