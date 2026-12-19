@@ -84,7 +84,19 @@ export const DEFAULT_CONFIG: RalphConfig = {
   retryDelayMs: DEFAULTS.retryDelayMs,
 };
 
-export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex"];
+export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex", "agy"];
+
+export const AGENT_DISPLAY_NAME_BY_AGENT_TYPE: Record<AgentType, string> = {
+  agy: "Antigravity",
+  claude: "Claude Code",
+  codex: "Codex",
+  cursor: "Cursor",
+};
+
+export const AGENT_CHOICES = VALID_AGENTS.map((agentType) => ({
+  label: AGENT_DISPLAY_NAME_BY_AGENT_TYPE[agentType],
+  value: agentType,
+}));
 
 export const DEFAULT_AGENT_TIMEOUT_MS = DEFAULTS.agentTimeoutMs;
 export const DEFAULT_STUCK_THRESHOLD_MS = DEFAULTS.stuckThresholdMs;
@@ -94,6 +106,7 @@ export const DEFAULT_MEMORY_THRESHOLD_MB = DEFAULTS.memoryThresholdMb;
 export const DEFAULT_ENABLE_GC_HINTS = DEFAULTS.enableGcHints;
 
 export const AGENT_COMMANDS: Record<AgentType, string[]> = {
+  agy: ["agy", "--dangerously-skip-permissions", "--output-format", "stream-json"],
   claude: [
     "claude",
     "-p",
@@ -104,4 +117,11 @@ export const AGENT_COMMANDS: Record<AgentType, string[]> = {
   ],
   codex: ["codex", "exec", "--full-auto", "--json"],
   cursor: ["agent", "-p", "--force", "--output-format", "stream-json", "--stream-partial-output"],
+};
+
+export const PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE: Record<AgentType, string[]> = {
+  agy: ["--print"],
+  claude: [],
+  codex: [],
+  cursor: [],
 };

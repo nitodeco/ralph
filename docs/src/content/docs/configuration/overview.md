@@ -71,7 +71,7 @@ ralph setup
 
 This wizard walks you through:
 
-1. **Agent Selection** — Choose Cursor CLI, Claude Code, or Codex
+1. **Agent Selection** — Choose Cursor CLI, Claude Code, Codex, or Antigravity
 2. **Timeout Settings** — Configure iteration and stuck thresholds
 3. **Retry Behavior** — Set max retries and delays
 4. **Notifications** — Enable system notifications or webhooks
@@ -93,6 +93,7 @@ Choose which AI agent Ralph uses:
 | `"cursor"` | Cursor CLI (most common) | `cursor` |
 | `"claude"` | Claude Code              | `claude` |
 | `"codex"`  | OpenAI Codex CLI         | `codex`  |
+| `"agy"`    | Google Antigravity CLI   | `agy`    |
 
 **When to change:**
 

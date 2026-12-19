@@ -2,6 +2,7 @@ import { Box, Text, useInput } from "ink";
 import { ResponsiveLayout } from "@/components/common/ResponsiveLayout.tsx";
 import { ScrollableContent } from "@/components/common/ScrollableContent.tsx";
 import {
+  AGENT_DISPLAY_NAME_BY_AGENT_TYPE,
   CONFIG_DEFAULTS,
   formatBytes,
   formatMs,
@@ -73,15 +74,12 @@ function ConfigItem({
 }
 
 function renderAgentSettings(config: RalphConfig): React.ReactElement {
-  const agentNameByAgentType: Record<string, string> = {
-    claude: "Claude Code",
-    codex: "Codex",
-    cursor: "Cursor",
-  };
-
   return (
     <ConfigSection title="Agent Settings">
-      <ConfigItem label="Agent" value={agentNameByAgentType[config.agent] ?? config.agent} />
+      <ConfigItem
+        label="Agent"
+        value={AGENT_DISPLAY_NAME_BY_AGENT_TYPE[config.agent] ?? config.agent}
+      />
       <ConfigItem label="Model" value={config.model ?? "default"} dimValue={!config.model} />
     </ConfigSection>
   );

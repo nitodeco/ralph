@@ -56,6 +56,19 @@ The `agent` setting determines which AI coding agent Ralph orchestrates.
 - Requires [Codex CLI](https://github.com/openai/codex) installation
 - Agent runs as `codex` command
 
+### Antigravity
+
+```json
+{
+  "agent": "agy"
+}
+```
+
+- Google's Antigravity CLI
+- Requires [Antigravity CLI](https://antigravity.google) installation and a signed-in account (`agy login`)
+- Agent runs as `agy` command in print mode with `--output-format stream-json`
+- Models are discovered with `agy models`; set one with `"model": "<id>"` or via the model picker
+
 ## Timeout Configuration
 
 ### Agent Timeout

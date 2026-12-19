@@ -19,6 +19,8 @@ const EXCLUDED_MODEL_TOKENS = new Set([
   "cursor",
   "claude",
   "codex",
+  "agy",
+  "antigravity",
 ]);
 const ALLOWED_PLAIN_MODEL_IDENTIFIERS = new Set(["auto"]);
 
@@ -124,6 +126,7 @@ const MODEL_DISCOVERY_COMMANDS: Record<AgentType, string[][]> = {
     ["agent", "model", "list", "--json"],
     ["agent", "model", "list"],
   ],
+  agy: [["agy", "models"]],
   claude: [],
   codex: [],
 };
