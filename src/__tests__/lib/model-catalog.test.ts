@@ -145,6 +145,29 @@ describe("getModelsForAgent", () => {
     expect(commandCalls).toEqual([]);
   });
 
+  test("returns the model ids listed by agy models", async () => {
+    const commandCalls: string[] = [];
+    const result = await getModelsForAgent("agy", {
+      commandExecutor: async (commandArguments) => {
+        commandCalls.push(commandArguments.join(" "));
+
+        return {
+          commandArguments,
+          exitCode: 0,
+          stdout:
+            "gemini-4-neon-high\tGemini Neon (High)\nclaude-opus-5-5-low\tClaude Opus 5.5 (Low)\n",
+          stderr: "Fetching available models...\n",
+        };
+      },
+      forceRefresh: true,
+    });
+
+    expect(commandCalls).toEqual(["agy models"]);
+    expect(result.success).toBe(true);
+    expect(result.catalog?.models).toEqual(["gemini-4-neon-high", "claude-opus-5-5-low"]);
+    expect(result.catalog?.source).toBe("live");
+  });
+
   test("parses clean model ids from noisy text output", async () => {
     const result = await getModelsForAgent("cursor", {
       commandExecutor: async (commandArguments) => ({

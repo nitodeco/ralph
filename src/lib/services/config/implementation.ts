@@ -8,7 +8,12 @@ import {
   ensureProjectDirExists,
   getProjectConfigPath,
 } from "../../paths.ts";
-import { AGENT_COMMANDS, CONFIG_DEFAULTS, DEFAULT_CONFIG } from "./constants.ts";
+import {
+  AGENT_COMMANDS,
+  CONFIG_DEFAULTS,
+  DEFAULT_CONFIG,
+  PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE,
+} from "./constants.ts";
 import type { AgentType, ConfigService, RalphConfig } from "./types.ts";
 import { isPartialRalphConfig } from "./validation.ts";
 
@@ -77,7 +82,11 @@ export function getProjectSettings(
 }
 
 export function getAgentCommand(agentType: AgentType, model?: string): string[] {
-  return model ? [...AGENT_COMMANDS[agentType], "--model", model] : [...AGENT_COMMANDS[agentType]];
+  return [
+    ...AGENT_COMMANDS[agentType],
+    ...(model ? ["--model", model] : []),
+    ...PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE[agentType],
+  ];
 }
 
 function readConfig<Result>(

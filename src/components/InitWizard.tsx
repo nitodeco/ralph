@@ -9,6 +9,8 @@ import { getErrorMessage } from "@/lib/errors.ts";
 import { ensureProjectDirExists, getPrdJsonPath, getProgressFilePath } from "@/lib/paths.ts";
 import { PRD_OUTPUT_END, PRD_OUTPUT_START, buildPrdGenerationPrompt } from "@/lib/prompt.ts";
 import {
+  AGENT_CHOICES,
+  AGENT_DISPLAY_NAME_BY_AGENT_TYPE,
   getConfigService,
   getPrdService,
   getProjectRegistryService,
@@ -45,12 +47,6 @@ interface WizardState {
   errorMessage: string | null;
   agentOutput: string;
 }
-
-const AGENT_CHOICES = [
-  { label: "Cursor", value: "cursor" as const },
-  { label: "Claude Code", value: "claude" as const },
-  { label: "Codex", value: "codex" as const },
-];
 
 const YES_NO_CHOICES = [
   { label: "Yes", value: true },
@@ -330,12 +326,7 @@ export function InitWizard({ version, onComplete }: InitWizardProps): React.Reac
         </Box>
       ))
       .with("complete", () => {
-        const agentNameMap: Record<AgentType, string> = {
-          claude: "Claude Code",
-          codex: "Codex",
-          cursor: "Cursor",
-        };
-        const agentName = agentNameMap[state.agentType];
+        const agentName = AGENT_DISPLAY_NAME_BY_AGENT_TYPE[state.agentType];
         const registeredPrdPath = getPrdJsonPath();
         const registeredProgressPath = getProgressFilePath();
 

@@ -1,4 +1,4 @@
-import { isStreamJsonMessage } from "@/lib/type-guards.ts";
+import { isAgyStepUpdateEvent, isAgyStreamEvent, isStreamJsonMessage } from "@/lib/type-guards.ts";
 
 export interface StreamJsonMessage {
   type: string;
@@ -12,6 +12,28 @@ export interface StreamJsonMessage {
   result?: string;
 }
 
+export interface AgyStepUpdateEvent {
+  event: "step_update";
+  step_update: {
+    step_type: string;
+    text_delta?: string;
+  };
+}
+
+function parseAgyStreamEvent(parsed: unknown): string | null {
+  if (!isAgyStepUpdateEvent(parsed)) {
+    return null;
+  }
+
+  const { step_update: stepUpdate } = parsed;
+
+  if (stepUpdate.step_type !== "agent_response" || typeof stepUpdate.text_delta !== "string") {
+    return null;
+  }
+
+  return stepUpdate.text_delta || null;
+}
+
 export function parseStreamJsonLine(line: string): string | null {
   if (!line.trim()) {
     return null;
@@ -19,6 +41,10 @@ export function parseStreamJsonLine(line: string): string | null {
 
   try {
     const parsed: unknown = JSON.parse(line);
+
+    if (isAgyStreamEvent(parsed)) {
+      return parseAgyStreamEvent(parsed);
+    }
 
     if (!isStreamJsonMessage(parsed)) {
       return line;

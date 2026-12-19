@@ -8,7 +8,7 @@ import type {
   IterationLogsIndex,
   IterationLogsIndexEntry,
 } from "@/types/session.types.ts";
-import type { StreamJsonMessage } from "./agent-stream.ts";
+import type { AgyStepUpdateEvent, StreamJsonMessage } from "./agent-stream.ts";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -28,6 +28,20 @@ function isBoolean(value: unknown): value is boolean {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => isString(item));
+}
+
+export function isAgyStepUpdateEvent(value: unknown): value is AgyStepUpdateEvent {
+  if (!isObject(value) || value.event !== "step_update") {
+    return false;
+  }
+
+  const { step_update: stepUpdate } = value;
+
+  return isObject(stepUpdate) && isString(stepUpdate.step_type);
+}
+
+export function isAgyStreamEvent(value: unknown): value is { event: string } {
+  return isObject(value) && isString(value.event) && !("type" in value);
 }
 
 export function isStreamJsonMessage(value: unknown): value is StreamJsonMessage {

@@ -4,25 +4,17 @@ import { useState } from "react";
 import { ResponsiveLayout } from "@/components/common/ResponsiveLayout.tsx";
 import { ScrollableContent } from "@/components/common/ScrollableContent.tsx";
 import { TRANSITION_DELAY_MS } from "@/lib/constants/ui.ts";
-import { getConfigService } from "@/lib/services/index.ts";
+import {
+  AGENT_CHOICES,
+  AGENT_DISPLAY_NAME_BY_AGENT_TYPE,
+  getConfigService,
+} from "@/lib/services/index.ts";
 import type { AgentType } from "@/types.ts";
 
 interface AgentSelectViewProps {
   version: string;
   onClose: () => void;
 }
-
-const AGENT_CHOICES = [
-  { label: "Cursor", value: "cursor" as const },
-  { label: "Claude Code", value: "claude" as const },
-  { label: "Codex", value: "codex" as const },
-];
-
-const AGENT_DISPLAY_NAMES: Record<AgentType, string> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  cursor: "Cursor",
-};
 
 function AgentSelectHeader({ version }: { version: string }): React.ReactElement {
   return (
@@ -82,7 +74,7 @@ export function AgentSelectView({ version, onClose }: AgentSelectViewProps): Rea
     configService.invalidateAll();
 
     setMessage({
-      text: `Agent changed to ${AGENT_DISPLAY_NAMES[item.value]}`,
+      text: `Agent changed to ${AGENT_DISPLAY_NAME_BY_AGENT_TYPE[item.value]}`,
       type: "success",
     });
 
@@ -101,7 +93,9 @@ export function AgentSelectView({ version, onClose }: AgentSelectViewProps): Rea
               <Text bold color="yellow">
                 Which AI agent do you want to use?
               </Text>
-              <Text dimColor>Current: {AGENT_DISPLAY_NAMES[effectiveConfig.agent]}</Text>
+              <Text dimColor>
+                Current: {AGENT_DISPLAY_NAME_BY_AGENT_TYPE[effectiveConfig.agent]}
+              </Text>
             </Box>
 
             <Box marginTop={1}>

@@ -3,6 +3,8 @@ import SelectInput from "ink-select-input";
 import { useState } from "react";
 import { match } from "ts-pattern";
 import {
+  AGENT_CHOICES,
+  AGENT_DISPLAY_NAME_BY_AGENT_TYPE,
   DEFAULT_ENABLE_GC_HINTS,
   DEFAULT_MAX_OUTPUT_BUFFER_BYTES,
   DEFAULT_MEMORY_WARNING_THRESHOLD_MB,
@@ -58,12 +60,6 @@ const SETUP_MODE_CHOICES = [
     label: "Advanced",
     value: "advanced" as SetupMode,
   },
-];
-
-const AGENT_CHOICES = [
-  { label: "Cursor", value: "cursor" as const },
-  { label: "Claude Code", value: "claude" as const },
-  { label: "Codex", value: "codex" as const },
 ];
 
 const MAX_RETRIES_CHOICES = [
@@ -441,12 +437,7 @@ export function SetupWizard({ version, onComplete }: SetupWizardProps): React.Re
         </Box>
       ))
       .with("complete", () => {
-        const agentNameMap: Record<AgentType, string> = {
-          claude: "Claude Code",
-          codex: "Codex",
-          cursor: "Cursor",
-        };
-        const agentName = agentNameMap[state.agentType];
+        const agentName = AGENT_DISPLAY_NAME_BY_AGENT_TYPE[state.agentType];
         const retryDelayLabel =
           RETRY_DELAY_CHOICES.find((choice) => choice.value === state.retryDelayMs)?.label ??
           `${state.retryDelayMs}ms`;

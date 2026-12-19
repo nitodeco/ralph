@@ -5,19 +5,16 @@ import { ResponsiveLayout } from "@/components/common/ResponsiveLayout.tsx";
 import { ScrollableContent } from "@/components/common/ScrollableContent.tsx";
 import { useTerminalDimensions } from "@/hooks/index.ts";
 import { TRANSITION_DELAY_MS } from "@/lib/constants/ui.ts";
-import { getConfigService, getModelsForAgent } from "@/lib/services/index.ts";
-import type { AgentType } from "@/types.ts";
+import {
+  AGENT_DISPLAY_NAME_BY_AGENT_TYPE,
+  getConfigService,
+  getModelsForAgent,
+} from "@/lib/services/index.ts";
 
 interface ModelSelectViewProps {
   version: string;
   onClose: () => void;
 }
-
-const AGENT_DISPLAY_NAMES: Record<AgentType, string> = {
-  cursor: "Cursor",
-  claude: "Claude Code",
-  codex: "Codex",
-};
 
 const MODEL_SELECT_RESERVED_ROWS = 9;
 const UNAVAILABLE_MODEL_WARNING_ROWS = 1;
@@ -85,7 +82,7 @@ export function ModelSelectView({ version, onClose }: ModelSelectViewProps): Rea
         setMessage({
           text:
             modelCatalogResult.error ??
-            `Unable to discover models for ${AGENT_DISPLAY_NAMES[currentAgent]}.`,
+            `Unable to discover models for ${AGENT_DISPLAY_NAME_BY_AGENT_TYPE[currentAgent]}.`,
           type: "error",
         });
         setAvailableModels([]);
@@ -153,7 +150,7 @@ export function ModelSelectView({ version, onClose }: ModelSelectViewProps): Rea
           <Box flexDirection="column" paddingX={1} gap={1}>
             <Box flexDirection="column">
               <Text bold color="yellow">
-                Select a model for {AGENT_DISPLAY_NAMES[currentAgent]}
+                Select a model for {AGENT_DISPLAY_NAME_BY_AGENT_TYPE[currentAgent]}
               </Text>
               <Text dimColor>Current model: {selectedModelForCurrentAgent ?? "default"}</Text>
               {selectedModel !== undefined &&
@@ -180,7 +177,7 @@ export function ModelSelectView({ version, onClose }: ModelSelectViewProps): Rea
 
             {!isLoadingModels && selectItems.length === 0 && !message && (
               <Text color="red">
-                No models were discovered for {AGENT_DISPLAY_NAMES[currentAgent]}.
+                No models were discovered for {AGENT_DISPLAY_NAME_BY_AGENT_TYPE[currentAgent]}.
               </Text>
             )}
 

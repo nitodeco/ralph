@@ -8,7 +8,7 @@ faq:
   - question: What is Ralph?
     answer: Ralph is a CLI tool for long-running PRD-driven development with AI coding agents. It orchestrates agents like Cursor CLI to work through tasks defined in a Product Requirements Document (PRD), with automatic retries, progress tracking, and GitHub integration.
   - question: Which AI agents does Ralph support?
-    answer: Ralph supports Cursor CLI (the most commonly used option), Claude Code (Anthropic's Claude Code CLI), and Codex (OpenAI's Codex CLI).
+    answer: Ralph supports Cursor CLI (the most commonly used option), Claude Code (Anthropic's Claude Code CLI), Codex (OpenAI's Codex CLI), and Antigravity (Google's Antigravity CLI).
   - question: Is Ralph free?
     answer: Yes, Ralph itself is free and open source under the MIT license. However, you need a subscription to the AI agent you choose to use (e.g., Cursor Pro).
   - question: How do I install Ralph?
@@ -39,11 +39,12 @@ Think of Ralph as a supervisor for your AI coding agent. Instead of manually pro
 
 ### Which AI agents does Ralph support?
 
-Ralph supports three AI coding agents:
+Ralph supports four AI coding agents:
 
 - **Cursor CLI** — The most commonly used option, requires Cursor Pro subscription
 - **Claude Code** — Anthropic's Claude Code CLI
 - **Codex** — OpenAI's Codex CLI
+- **Antigravity** — Google's Antigravity CLI (`agy`)
 
 You can switch between agents per-project or globally via configuration.
 
@@ -60,6 +61,7 @@ However, you need a subscription to the AI agent you choose:
 - Cursor Pro for Cursor CLI
 - Claude API access for Claude Code
 - OpenAI API access for Codex
+- A Google account signed in to Antigravity (`agy login`) for Antigravity
 
 ### Does Ralph work offline?
 
@@ -123,7 +125,7 @@ See [Installation Guide](/docs/getting-started/installation/) for manual install
 **Required:**
 
 - macOS, Linux, or Windows (via WSL)
-- One of the supported AI agents (Cursor CLI, Claude Code, or Codex)
+- One of the supported AI agents (Cursor CLI, Claude Code, Codex, or Antigravity)
 - Git for version control
 
 **Optional:**
@@ -210,7 +212,7 @@ Ralph will:
 
 1. Ask you to describe what you want to build
 2. Generate a PRD with 5-15 tasks
-3. Let you choose your AI agent (Cursor, Claude, or Codex)
+3. Let you choose your AI agent (Cursor, Claude, Codex, or Antigravity)
 4. Save everything to `~/.ralph/projects/<project>/`
 
 ### How do I run Ralph?
@@ -583,7 +585,7 @@ echo '{"agent": "claude"}' > ~/.ralph/config.json
 echo '{"agent": "claude"}' > ~/.ralph/projects/<project>/config.json
 ```
 
-Supported agents: `cursor`, `claude`, `codex`
+Supported agents: `cursor`, `claude`, `codex`, `agy`
 
 ### How do I increase timeouts?
 
@@ -917,7 +919,7 @@ See [Troubleshooting Guide](/docs/troubleshooting/common-issues/) for more solut
 
 5. **Verify agent is accessible:**
    ```bash
-   which cursor  # or claude, codex
+   which cursor  # or claude, codex, agy
    ```
 
 ### What if I encounter a bug?

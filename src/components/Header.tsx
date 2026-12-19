@@ -1,4 +1,5 @@
 import { Box, Text } from "ink";
+import { AGENT_DISPLAY_NAME_BY_AGENT_TYPE } from "@/lib/services/config/constants.ts";
 import type { AgentType } from "@/types.ts";
 
 type HeaderVariant = "full" | "compact" | "minimal";
@@ -10,12 +11,6 @@ interface HeaderProps {
   projectName?: string;
   variant?: HeaderVariant;
 }
-
-const AGENT_DISPLAY_NAMES: Record<AgentType, string> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  cursor: "Cursor",
-};
 
 const FULL_LOGO = `
  ██████╗   █████╗  ██╗      ██████╗  ██╗  ██╗
@@ -45,7 +40,7 @@ function FullHeader({
             <Text>
               <Text dimColor>agent:</Text>{" "}
               <Text color="yellow">
-                {AGENT_DISPLAY_NAMES[agent]}
+                {AGENT_DISPLAY_NAME_BY_AGENT_TYPE[agent]}
                 {model ? ` (${model})` : ""}
               </Text>
             </Text>
@@ -78,7 +73,7 @@ function CompactHeader({
           <Text>
             <Text dimColor>agent:</Text>{" "}
             <Text color="yellow">
-              {AGENT_DISPLAY_NAMES[agent]}
+              {AGENT_DISPLAY_NAME_BY_AGENT_TYPE[agent]}
               {model ? ` (${model})` : ""}
             </Text>
           </Text>
@@ -108,7 +103,7 @@ function MinimalHeader({
       {agent && (
         <Text>
           <Text color="yellow">
-            {AGENT_DISPLAY_NAMES[agent]}
+            {AGENT_DISPLAY_NAME_BY_AGENT_TYPE[agent]}
             {model ? ` (${model})` : ""}
           </Text>
         </Text>

@@ -5,6 +5,7 @@ import {
   CONFIG_DEFAULTS,
   applyDefaults,
   formatValidationErrors,
+  getAgentCommand,
   getConfigSummary,
   validateConfig,
 } from "@/lib/services/index.ts";
@@ -50,6 +51,13 @@ describe("validateConfig", () => {
 
   test("validates valid cursor agent config", () => {
     const result = validateConfig({ agent: "cursor" });
+
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  test("validates valid agy agent config", () => {
+    const result = validateConfig({ agent: "agy" });
 
     expect(result.valid).toBe(true);
     expect(result.errors).toHaveLength(0);
@@ -388,5 +396,30 @@ describe("getConfigSummary", () => {
 
     expect(summary).toContain("10m");
     expect(summary).toContain("5s");
+  });
+});
+
+describe("getAgentCommand", () => {
+  test("places the model before the agy print flag so the prompt follows it", () => {
+    expect(getAgentCommand("agy", "gemini-4-neon-high")).toEqual([
+      "agy",
+      "--dangerously-skip-permissions",
+      "--output-format",
+      "stream-json",
+      "--model",
+      "gemini-4-neon-high",
+      "--print",
+    ]);
+  });
+
+  test("keeps the model as the last argument for agents without a prompt flag", () => {
+    expect(getAgentCommand("codex", "gpt-5")).toEqual([
+      "codex",
+      "exec",
+      "--full-auto",
+      "--json",
+      "--model",
+      "gpt-5",
+    ]);
   });
 });

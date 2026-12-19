@@ -74,3 +74,49 @@ test("the runner detects completion before truncating its retained output", asyn
   expect(Buffer.byteLength(result.output)).toBe(100);
   expect(result.output).not.toContain("COMPLETE");
 });
+
+test("agy agent response deltas are retained and other events are ignored", () => {
+  expect(
+    parseStreamJsonLine(
+      '{"event":"step_update","step_update":{"step_index":1,"state":"ACTIVE","step_type":"agent_response","text_delta":"hello"}}',
+    ),
+  ).toBe("hello");
+  expect(
+    parseStreamJsonLine(
+      '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"run_command","text_delta":"<promise>COMPLETE</promise>"}}',
+    ),
+  ).toBeNull();
+  expect(
+    parseStreamJsonLine(
+      '{"event":"init","conversation_id":"abc","init":{"model":"gemini-4-neon-low"}}',
+    ),
+  ).toBeNull();
+  expect(
+    parseStreamJsonLine('{"event":"result","result":{"status":"SUCCESS","response":"hello\\n"}}'),
+  ).toBeNull();
+});
+
+test("agy runs detect the completion marker from streamed response deltas", async () => {
+  const originalAgyCommand = AGENT_COMMANDS.agy;
+
+  AGENT_COMMANDS.agy = [
+    "/bin/sh",
+    "-c",
+    '[ "$1" = "--print" ] && printf "%s\\n" "$2"',
+    "agy-fixture",
+  ];
+
+  try {
+    const result = await new AgentRunner({
+      agentType: "agy",
+      onOutput: () => {},
+      maxRetries: 0,
+    }).run(
+      '{"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"<promise>COMPLETE</promise>"}}',
+    );
+
+    expect(result.isComplete).toBe(true);
+  } finally {
+    AGENT_COMMANDS.agy = originalAgyCommand;
+  }
+});

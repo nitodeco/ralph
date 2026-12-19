@@ -36,6 +36,9 @@ which claude
 
 # For Codex
 which codex
+
+# For Antigravity
+which agy
 ```
 
 If the command returns nothing, the agent isn't in your PATH.
@@ -45,6 +48,7 @@ If the command returns nothing, the agent isn't in your PATH.
 - [Cursor CLI installation guide](https://docs.cursor.com/cli)
 - [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code)
 - [Codex CLI installation guide](https://github.com/openai/codex)
+- [Antigravity CLI installation guide](https://antigravity.google)
 
 3. **Add agent to PATH:**
 

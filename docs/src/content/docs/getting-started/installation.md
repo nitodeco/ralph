@@ -20,6 +20,7 @@ Before installing Ralph, ensure you have:
   - [Cursor CLI](https://docs.cursor.com/cli) (most common)
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
   - [Codex CLI](https://github.com/openai/codex)
+  - [Antigravity CLI](https://antigravity.google)
 - **Git** — For version control and GitHub features
 
 ### Optional (for building from source)
@@ -123,6 +124,9 @@ which claude
 
 # For Codex
 which codex
+
+# For Antigravity
+which agy
 ```
 
 Each command should return a path. If not, install the appropriate agent:
@@ -130,6 +134,7 @@ Each command should return a path. If not, install the appropriate agent:
 - [Cursor CLI installation guide](https://docs.cursor.com/cli)
 - [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code)
 - [Codex CLI installation guide](https://github.com/openai/codex)
+- [Antigravity CLI installation guide](https://antigravity.google)
 
 ### Verify Git
 

@@ -1,4 +1,4 @@
-export type AgentType = "cursor" | "claude" | "codex";
+export type AgentType = "cursor" | "claude" | "codex" | "agy";
 
 export interface NotificationConfig {
   systemNotification?: boolean;
