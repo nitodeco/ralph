@@ -13,20 +13,19 @@ const baseStyles =
 const VARIANT_STYLES_BY_VARIANT = {
   ghost: "text-text-muted hover:text-text hover:bg-bg-elevated",
   primary: "bg-brand text-bg hover:bg-brand-hover",
-  secondary: "bg-bg-elevated text-text border border-border-subtle hover:border-brand/30 hover:bg-bg-subtle",
+  secondary:
+    "bg-bg-elevated text-text border border-border-subtle hover:border-brand/30 hover:bg-bg-subtle",
 };
 
 const styles = `${baseStyles} ${VARIANT_STYLES_BY_VARIANT[variant]} ${className}`;
 ---
 
-{
-  href ? (
-    <a href={href} class={styles}>
-      <slot />
-    </a>
-  ) : (
-    <button class={styles}>
-      <slot />
-    </button>
-  )
-}
+{href ? (
+  <a href={href} class={styles}>
+    <slot />
+  </a>
+) : (
+  <button class={styles}>
+    <slot />
+  </button>
+)}

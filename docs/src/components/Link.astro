@@ -22,7 +22,9 @@ const externalProps = isExternal ? { rel: "noopener noreferrer", target: "_blank
   <slot />
   {isExternal && (
     <>
-      <span class="inline-block ml-1" aria-hidden="true">↗</span>
+      <span class="inline-block ml-1" aria-hidden="true">
+        ↗
+      </span>
       <span class="sr-only">(opens in new tab)</span>
     </>
   )}

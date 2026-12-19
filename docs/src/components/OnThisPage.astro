@@ -44,8 +44,8 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
 <script>
   const initializeToc = () => {
-    const headings = [...document.querySelectorAll('h2[id], h3[id]')];
-    const tocLinks = [...document.querySelectorAll('.toc-link')];
+    const headings = [...document.querySelectorAll("h2[id], h3[id]")];
+    const tocLinks = [...document.querySelectorAll(".toc-link")];
     const tocProgress = document.getElementById("toc-progress");
     const tocViewport = document.getElementById("toc-viewport");
     const tocList = document.querySelector(".toc-list");
@@ -64,7 +64,7 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
       while (currentElement) {
         const computedStyle = window.getComputedStyle(currentElement);
-        const {overflowY} = computedStyle;
+        const { overflowY } = computedStyle;
 
         if (overflowY === "auto" || overflowY === "scroll") {
           return currentElement;
@@ -137,7 +137,7 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       }
 
       const scrollContainerRect = scrollContainer.getBoundingClientRect();
-      const {scrollTop} = scrollContainer;
+      const { scrollTop } = scrollContainer;
       const linkCenter = linkRect.top - scrollContainerRect.top + scrollTop + linkRect.height / 2;
       const targetCenter = scrollTop + scrollContainer.clientHeight * 0.5;
       const offsetDelta = linkCenter - targetCenter;
@@ -203,7 +203,10 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       (entries) => {
         const visibleEntries = entries
           .filter((entry) => entry.isIntersecting)
-          .toSorted((firstEntry, secondEntry) => firstEntry.boundingClientRect.top - secondEntry.boundingClientRect.top);
+          .toSorted(
+            (firstEntry, secondEntry) =>
+              firstEntry.boundingClientRect.top - secondEntry.boundingClientRect.top,
+          );
 
         if (visibleEntries.length === 0) {
           fallbackActiveHeading();
@@ -223,7 +226,7 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       {
         rootMargin: "-20% 0px -65% 0px",
         threshold: [0, 0.5, 1],
-      }
+      },
     );
 
     headings.forEach((heading) => observer.observe(heading));
@@ -310,7 +313,9 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     background: var(--color-brand);
     border-radius: 999px;
     box-shadow: var(--glow-brand-subtle);
-    transition: top 0.2s ease, height 0.2s ease;
+    transition:
+      top 0.2s ease,
+      height 0.2s ease;
   }
 
   .toc-list {
@@ -326,7 +331,9 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     position: relative;
     padding-left: 12px;
     color: var(--color-text-muted);
-    transition: color 0.2s ease, transform 0.2s ease;
+    transition:
+      color 0.2s ease,
+      transform 0.2s ease;
   }
 
   .toc-link::before {
@@ -340,7 +347,9 @@ const filteredHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     background: var(--color-brand);
     border-radius: 999px;
     opacity: 0;
-    transition: height 0.2s ease, opacity 0.2s ease;
+    transition:
+      height 0.2s ease,
+      opacity 0.2s ease;
   }
 
   .toc-link:hover {

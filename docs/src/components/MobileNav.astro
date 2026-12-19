@@ -32,7 +32,9 @@ const NAV_ITEMS = [
     class="fixed inset-y-0 left-0 w-full max-w-xs bg-bg border-r border-border shadow-lg transition-transform duration-300 -translate-x-full"
   >
     <div class="flex h-14 items-center justify-between border-b border-border px-4">
-      <a href={import.meta.env.BASE_URL} class="font-semibold text-text">Ralph</a>
+      <a href={import.meta.env.BASE_URL} class="font-semibold text-text">
+        Ralph
+      </a>
       <button
         type="button"
         id="mobile-nav-close"
@@ -69,7 +71,9 @@ const NAV_ITEMS = [
                 {item.label}
                 {item.isExternal && (
                   <>
-                    <span class="ml-1" aria-hidden="true">↗</span>
+                    <span class="ml-1" aria-hidden="true">
+                      ↗
+                    </span>
                     <span class="sr-only">(opens in new tab)</span>
                   </>
                 )}
@@ -106,16 +110,25 @@ const NAV_ITEMS = [
     }
 
     if (isInitialized) {
-      if (openButtonHandler) {document.removeEventListener("click", openButtonHandler);}
-      if (closeButtonHandler && closeButton) {closeButton.removeEventListener("click", closeButtonHandler);}
-      if (backdropHandler) {mobileNavBackdrop.removeEventListener("click", backdropHandler);}
-      if (escapeHandler) {document.removeEventListener("keydown", escapeHandler);}
+      if (openButtonHandler) {
+        document.removeEventListener("click", openButtonHandler);
+      }
+      if (closeButtonHandler && closeButton) {
+        closeButton.removeEventListener("click", closeButtonHandler);
+      }
+      if (backdropHandler) {
+        mobileNavBackdrop.removeEventListener("click", backdropHandler);
+      }
+      if (escapeHandler) {
+        document.removeEventListener("keydown", escapeHandler);
+      }
     }
 
     const getFocusableElements = () => {
-      const focusableSelectors = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const focusableSelectors =
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-      return [...mobileNavPanel?.querySelectorAll(focusableSelectors) ?? []];
+      return [...(mobileNavPanel?.querySelectorAll(focusableSelectors) ?? [])];
     };
 
     trapFocusHandler = (event) => {
@@ -182,7 +195,7 @@ const NAV_ITEMS = [
     };
 
     openButtonHandler = (event) => {
-      const {target} = event;
+      const { target } = event;
       if (!(target instanceof Element)) {
         return;
       }

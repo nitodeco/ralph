@@ -27,7 +27,9 @@ const { lines, animated = true } = Astro.props;
           <span class="terminal-text" set:html={line} />
         </div>
       ))}
-      <div class="terminal-cursor" aria-hidden="true">▌</div>
+      <div class="terminal-cursor" aria-hidden="true">
+        ▌
+      </div>
     </div>
   </div>
 </div>
@@ -51,7 +53,9 @@ const { lines, animated = true } = Astro.props;
 
   [data-animated="true"] .terminal-cursor {
     opacity: 0;
-    animation: showCursor 0s 2s forwards, blink 1s 2s step-end infinite;
+    animation:
+      showCursor 0s 2s forwards,
+      blink 1s 2s step-end infinite;
   }
 
   @keyframes typeIn {
@@ -66,7 +70,8 @@ const { lines, animated = true } = Astro.props;
   }
 
   @keyframes blink {
-    0%, 100% {
+    0%,
+    100% {
       opacity: 0.8;
     }
     50% {
