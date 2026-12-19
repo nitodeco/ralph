@@ -9,13 +9,13 @@ interface BreadcrumbItem {
 
 const SECTION_LABELS_BY_SLUG: Record<string, string> = {
   "cli-reference": "CLI Reference",
-  "configuration": "Configuration",
-  "contributing": "Contributing",
+  configuration: "Configuration",
+  contributing: "Contributing",
   "core-concepts": "Core Concepts",
-  "faq": "FAQ",
+  faq: "FAQ",
   "getting-started": "Getting Started",
   "github-integration": "GitHub Integration",
-  "troubleshooting": "Troubleshooting",
+  troubleshooting: "Troubleshooting",
 };
 
 const formatSectionLabel = (slug: string): string =>
@@ -54,6 +54,12 @@ breadcrumbs.push({ label: doc.data.sidebar.label ?? doc.data.title });
 const faqItems = doc.data.faq as Array<{ question: string; answer: string }> | undefined;
 ---
 
-<DocsLayout title={doc.data.title} description={doc.data.description} breadcrumbs={breadcrumbs} headings={headings} faq={faqItems}>
+<DocsLayout
+  title={doc.data.title}
+  description={doc.data.description}
+  breadcrumbs={breadcrumbs}
+  headings={headings}
+  faq={faqItems}
+>
   <Content />
 </DocsLayout>

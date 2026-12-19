@@ -25,9 +25,16 @@ const isActive = (href: string) => {
 };
 ---
 
-<header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-bg/80 backdrop-blur-md" role="banner">
+<header
+  class="sticky top-0 z-40 w-full border-b border-border-subtle bg-bg/80 backdrop-blur-md"
+  role="banner"
+>
   <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-    <a href={import.meta.env.BASE_URL} class="flex shrink-0 items-center gap-2 font-mono text-text hover:text-brand transition-colors" aria-label="Ralph - Home">
+    <a
+      href={import.meta.env.BASE_URL}
+      class="flex shrink-0 items-center gap-2 font-mono text-text hover:text-brand transition-colors"
+      aria-label="Ralph - Home"
+    >
       <img
         src={`${import.meta.env.BASE_URL}ralph.webp`}
         alt="Ralph"
@@ -59,8 +66,18 @@ const isActive = (href: string) => {
           <span class="flex items-center gap-1">
             {item.label}
             {item.isExternal && (
-              <svg class="w-3 h-3 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M7 17L17 7M17 7H7M17 7V17" stroke-linecap="round" stroke-linejoin="round" />
+              <svg
+                class="w-3 h-3 opacity-50"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M7 17L17 7M17 7H7M17 7V17"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
               </svg>
             )}
           </span>

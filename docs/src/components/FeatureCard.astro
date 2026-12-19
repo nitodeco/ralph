@@ -14,35 +14,35 @@ const animationDelayInMs = index * 60;
 ---
 
 <div
-  class:list={[
-    "feature-card group",
-    gridSpan,
-  ]}
+  class:list={["feature-card group", gridSpan]}
   style={`--animation-delay: ${animationDelayInMs}ms;`}
 >
-  <div class:list={[
-    "card-inner h-full rounded-xl border border-border-subtle bg-bg-elevated transition-colors duration-200",
-    isFeatured ? "p-8" : "p-6",
-  ]}>
+  <div
+    class:list={[
+      "card-inner h-full rounded-xl border border-border-subtle bg-bg-elevated transition-colors duration-200",
+      isFeatured ? "p-8" : "p-6",
+    ]}
+  >
     <div class="flex flex-col h-full">
-      <div class:list={[
-        "feature-icon-wrapper text-brand",
-        isFeatured ? "mb-6" : "mb-4",
-      ]}>
+      <div class:list={["feature-icon-wrapper text-brand", isFeatured ? "mb-6" : "mb-4"]}>
         <slot name="icon" />
       </div>
 
-      <h3 class:list={[
-        "font-mono font-medium text-text",
-        isFeatured ? "text-lg mb-3" : "text-base mb-2"
-      ]}>
+      <h3
+        class:list={[
+          "font-mono font-medium text-text",
+          isFeatured ? "text-lg mb-3" : "text-base mb-2",
+        ]}
+      >
         {title}
       </h3>
 
-      <p class:list={[
-        "text-text-muted leading-relaxed flex-1",
-        isFeatured ? "text-base" : "text-sm"
-      ]}>
+      <p
+        class:list={[
+          "text-text-muted leading-relaxed flex-1",
+          isFeatured ? "text-base" : "text-sm",
+        ]}
+      >
         {description}
       </p>
     </div>

@@ -61,7 +61,9 @@ const base = import.meta.env.BASE_URL;
 
     <div class="search-container relative mx-4 w-full max-w-2xl rounded-xl border border-border bg-bg-elevated shadow-2xl">
       <div class="search-container-glow"></div>
-      <h2 id="search-modal-title" class="sr-only">Search documentation</h2>
+      <h2 id="search-modal-title" class="sr-only">
+        Search documentation
+      </h2>
 
       <div class="flex items-center gap-3 border-b border-border px-4 py-3">
         <svg
@@ -78,7 +80,9 @@ const base = import.meta.env.BASE_URL;
             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
           />
         </svg>
-        <label for="search-input" class="sr-only">Search documentation</label>
+        <label for="search-input" class="sr-only">
+          Search documentation
+        </label>
         <input
           id="search-input"
           type="text"
@@ -96,12 +100,7 @@ const base = import.meta.env.BASE_URL;
         </button>
       </div>
 
-      <div
-        id="search-results-status"
-        class="sr-only"
-        aria-live="polite"
-        aria-atomic="true"
-      ></div>
+      <div id="search-results-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
       <div id="search-results" class="max-h-[60vh] overflow-y-auto p-2">
         <div class="search-empty px-4 py-8 text-center text-text-muted">
@@ -132,110 +131,110 @@ const base = import.meta.env.BASE_URL;
 )}
 
 {renderScript && (
-<script is:inline define:vars={{ base }}>
-  let pagefind = null;
-  let selectedIndex = -1;
-  let lastActiveElement = null;
+  <script is:inline define:vars={{ base }}>
+    let pagefind = null;
+    let selectedIndex = -1;
+    let lastActiveElement = null;
 
-  async function initPagefind() {
-    if (pagefind) {
-      return pagefind;
-    }
+    async function initPagefind() {
+      if (pagefind) {
+        return pagefind;
+      }
 
-    try {
-      const pagefindPath = `${window.location.origin}${base}pagefind/pagefind.js`;
-      pagefind = await import(pagefindPath);
+      try {
+        const pagefindPath = `${window.location.origin}${base}pagefind/pagefind.js`;
+        pagefind = await import(pagefindPath);
 
-      return pagefind;
-    } catch {
-      console.warn("Pagefind not available. Search will not work in dev mode.");
+        return pagefind;
+      } catch {
+        console.warn("Pagefind not available. Search will not work in dev mode.");
 
-      return null;
-    }
-  }
-
-  function openModal() {
-    const modal = document.getElementById("search-modal");
-    const input = document.getElementById("search-input");
-    const container = modal?.querySelector(".search-container");
-
-    if (modal && input) {
-      lastActiveElement = document.activeElement;
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      modal.setAttribute("aria-hidden", "false");
-      container?.classList.add("animate-scale-in");
-      input.focus();
-      document.body.style.overflow = "hidden";
-      for (const trigger of document.querySelectorAll(".search-trigger")) {
-        trigger.setAttribute("aria-expanded", "true");
+        return null;
       }
     }
-  }
 
-  function closeModal() {
-    const modal = document.getElementById("search-modal");
-    const input = document.getElementById("search-input");
+    function openModal() {
+      const modal = document.getElementById("search-modal");
+      const input = document.getElementById("search-input");
+      const container = modal?.querySelector(".search-container");
 
-    if (modal && input) {
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-      modal.setAttribute("aria-hidden", "true");
-      input.value = "";
-      document.body.style.overflow = "";
-      selectedIndex = -1;
-      resetResults();
-      for (const trigger of document.querySelectorAll(".search-trigger")) {
-        trigger.setAttribute("aria-expanded", "false");
-      }
-      if (lastActiveElement instanceof HTMLElement) {
-        lastActiveElement.focus();
+      if (modal && input) {
+        lastActiveElement = document.activeElement;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        modal.setAttribute("aria-hidden", "false");
+        container?.classList.add("animate-scale-in");
+        input.focus();
+        document.body.style.overflow = "hidden";
+        for (const trigger of document.querySelectorAll(".search-trigger")) {
+          trigger.setAttribute("aria-expanded", "true");
+        }
       }
     }
-  }
 
-  function resetResults() {
-    const resultsContainer = document.getElementById("search-results");
-    const statusElement = document.getElementById("search-results-status");
+    function closeModal() {
+      const modal = document.getElementById("search-modal");
+      const input = document.getElementById("search-input");
 
-    if (resultsContainer) {
-      resultsContainer.innerHTML = `
+      if (modal && input) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        modal.setAttribute("aria-hidden", "true");
+        input.value = "";
+        document.body.style.overflow = "";
+        selectedIndex = -1;
+        resetResults();
+        for (const trigger of document.querySelectorAll(".search-trigger")) {
+          trigger.setAttribute("aria-expanded", "false");
+        }
+        if (lastActiveElement instanceof HTMLElement) {
+          lastActiveElement.focus();
+        }
+      }
+    }
+
+    function resetResults() {
+      const resultsContainer = document.getElementById("search-results");
+      const statusElement = document.getElementById("search-results-status");
+
+      if (resultsContainer) {
+        resultsContainer.innerHTML = `
         <div class="search-empty px-4 py-8 text-center text-text-muted">
           <p>Start typing to search the docs...</p>
         </div>
       `;
+      }
+
+      if (statusElement) {
+        statusElement.textContent = "";
+      }
     }
 
-    if (statusElement) {
-      statusElement.textContent = "";
-    }
-  }
+    function renderResults(results) {
+      const resultsContainer = document.getElementById("search-results");
+      const statusElement = document.getElementById("search-results-status");
 
-  function renderResults(results) {
-    const resultsContainer = document.getElementById("search-results");
-    const statusElement = document.getElementById("search-results-status");
+      if (!resultsContainer) {
+        return;
+      }
 
-    if (!resultsContainer) {
-      return;
-    }
-
-    if (results.length === 0) {
-      resultsContainer.innerHTML = `
+      if (results.length === 0) {
+        resultsContainer.innerHTML = `
         <div class="search-empty px-4 py-8 text-center text-text-muted">
           <p>No results found.</p>
         </div>
       `;
 
-      if (statusElement) {
-        statusElement.textContent = "No results found";
+        if (statusElement) {
+          statusElement.textContent = "No results found";
+        }
+
+        return;
       }
 
-      return;
-    }
-
-    const html = results
-      .map(
-        (result, index) => `
+      const html = results
+        .map(
+          (result, index) => `
         <a
           href="${result.url}"
           class="search-result block rounded-lg px-4 py-3 transition-all duration-150 ${index === selectedIndex ? "bg-brand/10 border-l-2 border-brand" : "hover:bg-bg-subtle"}"
@@ -244,248 +243,248 @@ const base = import.meta.env.BASE_URL;
           <div class="font-medium text-text">${result.meta.title ?? "Untitled"}</div>
           <div class="mt-1 text-sm text-text-muted line-clamp-2">${result.excerpt}</div>
         </a>
-      `
-      )
-      .join("");
+      `,
+        )
+        .join("");
 
-    resultsContainer.innerHTML = html;
+      resultsContainer.innerHTML = html;
 
-    if (statusElement) {
-      statusElement.textContent = `${results.length} result${results.length === 1 ? "" : "s"} found`;
-    }
-  }
-
-  function updateSelection(newIndex) {
-    const results = document.querySelectorAll(".search-result");
-
-    if (results.length === 0) {
-      return;
-    }
-
-    selectedIndex = Math.max(0, Math.min(newIndex, results.length - 1));
-
-    for (const [i, result] of results.entries()) {
-      if (i === selectedIndex) {
-        result.classList.add("bg-brand/10", "border-l-2", "border-brand");
-        result.classList.remove("hover:bg-bg-subtle");
-        result.scrollIntoView({ block: "nearest" });
-      } else {
-        result.classList.remove("bg-brand/10", "border-l-2", "border-brand");
-        result.classList.add("hover:bg-bg-subtle");
-      }
-    }
-  }
-
-  function selectResult() {
-    const results = document.querySelectorAll(".search-result");
-
-    if (selectedIndex >= 0 && selectedIndex < results.length) {
-      const result = results[selectedIndex];
-      window.location.href = result.href;
-    }
-  }
-
-  let debounceTimeout = null;
-
-  async function handleSearch(query) {
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
-
-    if (!query.trim()) {
-      resetResults();
-
-      return;
-    }
-
-    const pf = await initPagefind();
-
-    if (!pf) {
-      return;
-    }
-
-    debounceTimeout = setTimeout(async () => {
-      const searchResults = await pf.search(query);
-      const resultsData = [];
-
-      for (const result of searchResults.results.slice(0, 10)) {
-        const resultData = await result.data();
-        resultsData.push(resultData);
-      }
-
-      selectedIndex = -1;
-      renderResults(resultsData);
-    }, 150);
-  }
-
-  let isSearchInitialized = false;
-  let keydownHandler = null;
-  let inputHandler = null;
-
-  function getFocusableElements(container) {
-    if (!container) {
-      return [];
-    }
-
-    const focusableSelectors =
-      'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    return [...container.querySelectorAll(focusableSelectors)];
-  }
-
-  function initSearch() {
-    const triggers = document.querySelectorAll(".search-trigger");
-    const closeButtons = document.querySelectorAll(".search-close");
-    const backdrop = document.querySelector(".search-backdrop");
-    const input = document.getElementById("search-input");
-
-    if (triggers.length === 0) {
-      return;
-    }
-
-    if (isSearchInitialized) {
-      for (const trigger of triggers) {
-        trigger.removeEventListener("click", openModal);
-      }
-      for (const button of closeButtons) {
-        button.removeEventListener("click", closeModal);
-      }
-      backdrop?.removeEventListener("click", closeModal);
-      if (keydownHandler) {
-        document.removeEventListener("keydown", keydownHandler);
-      }
-      if (inputHandler && input) {
-        input.removeEventListener("input", inputHandler);
+      if (statusElement) {
+        statusElement.textContent = `${results.length} result${results.length === 1 ? "" : "s"} found`;
       }
     }
 
-    for (const trigger of triggers) {
-      trigger.addEventListener("click", openModal);
-    }
+    function updateSelection(newIndex) {
+      const results = document.querySelectorAll(".search-result");
 
-    for (const button of closeButtons) {
-      button.addEventListener("click", closeModal);
-    }
+      if (results.length === 0) {
+        return;
+      }
 
-    backdrop?.addEventListener("click", closeModal);
+      selectedIndex = Math.max(0, Math.min(newIndex, results.length - 1));
 
-    keydownHandler = (event) => {
-      const modal = document.getElementById("search-modal");
-      const isModalOpen = modal && !modal.classList.contains("hidden");
-
-      const isModKey = event.metaKey || event.ctrlKey;
-      if (isModKey && event.key === "k") {
-        event.preventDefault();
-        if (isModalOpen) {
-          closeModal();
+      for (const [i, result] of results.entries()) {
+        if (i === selectedIndex) {
+          result.classList.add("bg-brand/10", "border-l-2", "border-brand");
+          result.classList.remove("hover:bg-bg-subtle");
+          result.scrollIntoView({ block: "nearest" });
         } else {
-          openModal();
+          result.classList.remove("bg-brand/10", "border-l-2", "border-brand");
+          result.classList.add("hover:bg-bg-subtle");
         }
+      }
+    }
+
+    function selectResult() {
+      const results = document.querySelectorAll(".search-result");
+
+      if (selectedIndex >= 0 && selectedIndex < results.length) {
+        const result = results[selectedIndex];
+        window.location.href = result.href;
+      }
+    }
+
+    let debounceTimeout = null;
+
+    async function handleSearch(query) {
+      if (debounceTimeout) {
+        clearTimeout(debounceTimeout);
+      }
+
+      if (!query.trim()) {
+        resetResults();
 
         return;
       }
 
-      if (event.key === "/" && !isModalOpen) {
-        const {activeElement} = document;
-        const isInputFocused =
-          activeElement instanceof HTMLInputElement ||
-          activeElement instanceof HTMLTextAreaElement ||
-          activeElement?.isContentEditable;
+      const pf = await initPagefind();
 
-        if (!isInputFocused) {
-          event.preventDefault();
-          openModal();
+      if (!pf) {
+        return;
+      }
+
+      debounceTimeout = setTimeout(async () => {
+        const searchResults = await pf.search(query);
+        const resultsData = [];
+
+        for (const result of searchResults.results.slice(0, 10)) {
+          const resultData = await result.data();
+          resultsData.push(resultData);
+        }
+
+        selectedIndex = -1;
+        renderResults(resultsData);
+      }, 150);
+    }
+
+    let isSearchInitialized = false;
+    let keydownHandler = null;
+    let inputHandler = null;
+
+    function getFocusableElements(container) {
+      if (!container) {
+        return [];
+      }
+
+      const focusableSelectors =
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return [...container.querySelectorAll(focusableSelectors)];
+    }
+
+    function initSearch() {
+      const triggers = document.querySelectorAll(".search-trigger");
+      const closeButtons = document.querySelectorAll(".search-close");
+      const backdrop = document.querySelector(".search-backdrop");
+      const input = document.getElementById("search-input");
+
+      if (triggers.length === 0) {
+        return;
+      }
+
+      if (isSearchInitialized) {
+        for (const trigger of triggers) {
+          trigger.removeEventListener("click", openModal);
+        }
+        for (const button of closeButtons) {
+          button.removeEventListener("click", closeModal);
+        }
+        backdrop?.removeEventListener("click", closeModal);
+        if (keydownHandler) {
+          document.removeEventListener("keydown", keydownHandler);
+        }
+        if (inputHandler && input) {
+          input.removeEventListener("input", inputHandler);
         }
       }
 
-      if (event.key === "Escape" && isModalOpen) {
-        event.preventDefault();
-        closeModal();
+      for (const trigger of triggers) {
+        trigger.addEventListener("click", openModal);
       }
 
-      if (isModalOpen) {
-        if (event.key === "Tab") {
-          const focusableElements = getFocusableElements(modal);
-          const firstElement = focusableElements.at(0);
-          const lastElement = focusableElements.at(-1);
+      for (const button of closeButtons) {
+        button.addEventListener("click", closeModal);
+      }
 
-          if (!firstElement || !lastElement) {
-            return;
+      backdrop?.addEventListener("click", closeModal);
+
+      keydownHandler = (event) => {
+        const modal = document.getElementById("search-modal");
+        const isModalOpen = modal && !modal.classList.contains("hidden");
+
+        const isModKey = event.metaKey || event.ctrlKey;
+        if (isModKey && event.key === "k") {
+          event.preventDefault();
+          if (isModalOpen) {
+            closeModal();
+          } else {
+            openModal();
           }
 
-          if (event.shiftKey && document.activeElement === firstElement) {
+          return;
+        }
+
+        if (event.key === "/" && !isModalOpen) {
+          const { activeElement } = document;
+          const isInputFocused =
+            activeElement instanceof HTMLInputElement ||
+            activeElement instanceof HTMLTextAreaElement ||
+            activeElement?.isContentEditable;
+
+          if (!isInputFocused) {
             event.preventDefault();
-            lastElement.focus();
-            return;
+            openModal();
+          }
+        }
+
+        if (event.key === "Escape" && isModalOpen) {
+          event.preventDefault();
+          closeModal();
+        }
+
+        if (isModalOpen) {
+          if (event.key === "Tab") {
+            const focusableElements = getFocusableElements(modal);
+            const firstElement = focusableElements.at(0);
+            const lastElement = focusableElements.at(-1);
+
+            if (!firstElement || !lastElement) {
+              return;
+            }
+
+            if (event.shiftKey && document.activeElement === firstElement) {
+              event.preventDefault();
+              lastElement.focus();
+              return;
+            }
+
+            if (!event.shiftKey && document.activeElement === lastElement) {
+              event.preventDefault();
+              firstElement.focus();
+              return;
+            }
           }
 
-          if (!event.shiftKey && document.activeElement === lastElement) {
+          if (event.key === "ArrowDown") {
             event.preventDefault();
-            firstElement.focus();
-            return;
+            updateSelection(selectedIndex + 1);
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            updateSelection(selectedIndex - 1);
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            selectResult();
           }
         }
+      };
 
-        if (event.key === "ArrowDown") {
-          event.preventDefault();
-          updateSelection(selectedIndex + 1);
-        } else if (event.key === "ArrowUp") {
-          event.preventDefault();
-          updateSelection(selectedIndex - 1);
-        } else if (event.key === "Enter") {
-          event.preventDefault();
-          selectResult();
+      inputHandler = (event) => {
+        const { target } = event;
+        if (target instanceof HTMLInputElement) {
+          handleSearch(target.value);
         }
+      };
+
+      document.addEventListener("keydown", keydownHandler);
+
+      if (input) {
+        input.addEventListener("input", inputHandler);
       }
-    };
 
-    inputHandler = (event) => {
-      const {target} = event;
-      if (target instanceof HTMLInputElement) {
-        handleSearch(target.value);
+      isSearchInitialized = true;
+    }
+
+    function updateKeyboardHint() {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const macHints = document.querySelectorAll(".search-kbd-mac");
+      const otherHints = document.querySelectorAll(".search-kbd-other");
+
+      for (const hint of macHints) {
+        hint.classList.toggle("hidden", !isMac);
       }
-    };
 
-    document.addEventListener("keydown", keydownHandler);
-
-    if (input) {
-      input.addEventListener("input", inputHandler);
+      for (const hint of otherHints) {
+        hint.classList.toggle("hidden", isMac);
+      }
     }
 
-    isSearchInitialized = true;
-  }
-
-  function updateKeyboardHint() {
-    const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
-    const macHints = document.querySelectorAll(".search-kbd-mac");
-    const otherHints = document.querySelectorAll(".search-kbd-other");
-
-    for (const hint of macHints) {
-      hint.classList.toggle("hidden", !isMac);
-    }
-
-    for (const hint of otherHints) {
-      hint.classList.toggle("hidden", isMac);
-    }
-  }
-
-  function initializeSearch() {
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", () => {
+    function initializeSearch() {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          initSearch();
+          updateKeyboardHint();
+        });
+      } else {
         initSearch();
         updateKeyboardHint();
-      });
-    } else {
+      }
+    }
+
+    document.addEventListener("astro:page-load", () => {
       initSearch();
       updateKeyboardHint();
-    }
-  }
-
-  document.addEventListener("astro:page-load", () => {
-    initSearch();
-    updateKeyboardHint();
-  });
-  initializeSearch();
-</script>
+    });
+    initializeSearch();
+  </script>
 )}
 
 <style>
@@ -500,12 +499,7 @@ const base = import.meta.env.BASE_URL;
     left: 0;
     right: 0;
     height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--color-brand) 50%,
-      transparent 100%
-    );
+    background: linear-gradient(90deg, transparent 0%, var(--color-brand) 50%, transparent 100%);
     opacity: 0.5;
   }
 
@@ -518,8 +512,12 @@ const base = import.meta.env.BASE_URL;
   }
 
   @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes scaleIn {
@@ -540,7 +538,12 @@ const base = import.meta.env.BASE_URL;
     min-width: 1.25rem;
     height: 1.25rem;
     padding: 0 0.25rem;
-    font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, monospace;
+    font-family:
+      ui-monospace,
+      SFMono-Regular,
+      SF Mono,
+      Menlo,
+      monospace;
     font-size: 0.65rem;
     background: var(--color-bg);
     border: 1px solid var(--color-border);

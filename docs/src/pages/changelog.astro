@@ -20,7 +20,10 @@ const renderedContent = await marked.parse(rawContent, {
 });
 ---
 
-<BaseLayout title="Changelog" description="Complete release history and version changes for Ralph CLI. Track new features, bug fixes, improvements, and breaking changes across all releases.">
+<BaseLayout
+  title="Changelog"
+  description="Complete release history and version changes for Ralph CLI. Track new features, bug fixes, improvements, and breaking changes across all releases."
+>
   <Header currentPath={currentPath} />
   <MobileNav currentPath={currentPath} />
 
@@ -29,12 +32,14 @@ const renderedContent = await marked.parse(rawContent, {
     <main id="main-content" class="py-8 lg:py-12 relative z-10">
       <header class="mb-8">
         <h1 class="text-3xl font-bold text-text">Changelog</h1>
-        <p class="mt-2 text-text-muted">
-          All notable changes to Ralph are documented here.
-        </p>
+        <p class="mt-2 text-text-muted">All notable changes to Ralph are documented here.</p>
       </header>
 
-      <article class="prose prose-invert prose-cyan max-w-none changelog-content" data-pagefind-body set:html={renderedContent} />
+      <article
+        class="prose prose-invert prose-cyan max-w-none changelog-content"
+        data-pagefind-body
+        set:html={renderedContent}
+      />
     </main>
   </div>
 
