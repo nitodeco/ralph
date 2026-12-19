@@ -1,5 +1,12 @@
 # ralph
 
+## 0.16.5
+
+### Patch Changes
+
+- fe841ed: Update development dependencies (oxfmt, oxlint, knip, lefthook, @types/react, react-devtools-core) to their latest patch and minor versions.
+- 4ffaefe: Security patches
+
 ## 0.16.4
 
 ### Patch Changes
