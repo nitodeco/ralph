@@ -1,5 +1,5 @@
-import { Box, useStdout } from "ink";
-import { createContext, useContext, useEffect, useState } from "react";
+import { Box, useWindowSize } from "ink";
+import { createContext, useContext } from "react";
 
 export type TerminalBreakpoint = "narrow" | "medium" | "wide";
 
@@ -61,28 +61,9 @@ export function ResponsiveLayout({
   footerHeight = 6,
   minContentHeight = 4,
 }: ResponsiveLayoutProps): React.ReactElement {
-  const { stdout } = useStdout();
-  const [dimensions, setDimensions] = useState<{ width: number; height: number }>(() => ({
-    height: stdout.rows ?? DEFAULT_HEIGHT,
-    width: stdout.columns ?? DEFAULT_WIDTH,
-  }));
+  const { columns: width, rows: height } = useWindowSize();
 
-  useEffect(() => {
-    const handleResize = () => {
-      setDimensions({
-        height: stdout.rows ?? DEFAULT_HEIGHT,
-        width: stdout.columns ?? DEFAULT_WIDTH,
-      });
-    };
-
-    stdout.on("resize", handleResize);
-
-    return () => {
-      stdout.off("resize", handleResize);
-    };
-  }, [stdout]);
-
-  const breakpoint = getBreakpoint(dimensions.width);
+  const breakpoint = getBreakpoint(width);
   const isNarrow = breakpoint === "narrow";
   const isMedium = breakpoint === "medium";
   const isWide = breakpoint === "wide";
@@ -90,22 +71,22 @@ export function ResponsiveLayout({
   const effectiveHeaderHeight = isNarrow ? Math.min(headerHeight, 4) : headerHeight;
   const calculatedContentHeight = Math.max(
     minContentHeight,
-    dimensions.height - effectiveHeaderHeight - footerHeight,
+    height - effectiveHeaderHeight - footerHeight,
   );
 
   const contextValue: ResponsiveContextValue = {
     breakpoint,
-    contentWidth: dimensions.width - HORIZONTAL_PADDING,
-    height: dimensions.height,
+    contentWidth: width - HORIZONTAL_PADDING,
+    height,
     isMedium,
     isNarrow,
     isWide,
-    width: dimensions.width,
+    width,
   };
 
   return (
     <ResponsiveContext.Provider value={contextValue}>
-      <Box flexDirection="column" height={dimensions.height}>
+      <Box flexDirection="column" height={height}>
         <Box flexDirection="column" flexShrink={0}>
           {header}
         </Box>

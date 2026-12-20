@@ -1,5 +1,4 @@
-import { Box, useStdout } from "ink";
-import { useEffect, useState } from "react";
+import { Box, useWindowSize } from "ink";
 
 interface FixedLayoutProps {
   header: React.ReactNode;
@@ -10,18 +9,6 @@ interface FixedLayoutProps {
   minContentHeight?: number;
 }
 
-interface TerminalDimensions {
-  rows: number;
-  columns: number;
-}
-
-function getTerminalDimensions(stdout: NodeJS.WriteStream): TerminalDimensions {
-  return {
-    columns: stdout.columns ?? 80,
-    rows: stdout.rows ?? 24,
-  };
-}
-
 export function FixedLayout({
   header,
   content,
@@ -30,30 +17,12 @@ export function FixedLayout({
   footerHeight = 6,
   minContentHeight = 4,
 }: FixedLayoutProps): React.ReactElement {
-  const { stdout } = useStdout();
-  const [dimensions, setDimensions] = useState<TerminalDimensions>(() =>
-    getTerminalDimensions(stdout),
-  );
+  const { rows } = useWindowSize();
 
-  useEffect(() => {
-    const handleResize = () => {
-      setDimensions(getTerminalDimensions(stdout));
-    };
-
-    stdout.on("resize", handleResize);
-
-    return () => {
-      stdout.off("resize", handleResize);
-    };
-  }, [stdout]);
-
-  const calculatedContentHeight = Math.max(
-    minContentHeight,
-    dimensions.rows - headerHeight - footerHeight,
-  );
+  const calculatedContentHeight = Math.max(minContentHeight, rows - headerHeight - footerHeight);
 
   return (
-    <Box flexDirection="column" height={dimensions.rows}>
+    <Box flexDirection="column" height={rows}>
       <Box flexDirection="column" flexShrink={0}>
         {header}
       </Box>
