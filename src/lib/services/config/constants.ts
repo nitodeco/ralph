@@ -84,13 +84,14 @@ export const DEFAULT_CONFIG: RalphConfig = {
   retryDelayMs: DEFAULTS.retryDelayMs,
 };
 
-export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex", "agy"];
+export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex", "agy", "opencode"];
 
 export const AGENT_DISPLAY_NAME_BY_AGENT_TYPE: Record<AgentType, string> = {
   agy: "Antigravity",
   claude: "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
+  opencode: "OpenCode",
 };
 
 export const AGENT_CHOICES = VALID_AGENTS.map((agentType) => ({
@@ -117,6 +118,7 @@ export const AGENT_COMMANDS: Record<AgentType, string[]> = {
   ],
   codex: ["codex", "exec", "--full-auto", "--json"],
   cursor: ["agent", "-p", "--force", "--output-format", "stream-json", "--stream-partial-output"],
+  opencode: ["opencode", "run", "--format", "json", "--auto"],
 };
 
 export const PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE: Record<AgentType, string[]> = {
@@ -124,4 +126,5 @@ export const PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE: Record<AgentType, string[]> = 
   claude: [],
   codex: [],
   cursor: [],
+  opencode: [],
 };

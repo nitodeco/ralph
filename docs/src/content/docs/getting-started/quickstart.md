@@ -15,7 +15,7 @@ This guide walks you through creating your first PRD and running an automated de
 Before starting, ensure you have:
 
 - Ralph installed ([Installation guide](/docs/getting-started/installation/))
-- An AI agent (Cursor CLI, Claude Code, Codex, or Antigravity) installed and in your PATH
+- An AI agent (Cursor CLI, Claude Code, Codex, Antigravity, or OpenCode) installed and in your PATH
 - A project directory (can be empty or existing)
 
 ## Step 1: Initialize Ralph
@@ -50,6 +50,7 @@ Next, Ralph asks which AI agent to use:
     Claude Code
     Codex
     Antigravity
+    OpenCode
 ```
 
 Use arrow keys to select your agent and press Enter.
