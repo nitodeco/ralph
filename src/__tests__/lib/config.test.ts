@@ -63,6 +63,13 @@ describe("validateConfig", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  test("validates valid opencode agent config", () => {
+    const result = validateConfig({ agent: "opencode" });
+
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
   test("validates valid claude agent config", () => {
     const result = validateConfig({ agent: "claude" });
 
@@ -409,6 +416,18 @@ describe("getAgentCommand", () => {
       "--model",
       "gemini-4-neon-high",
       "--print",
+    ]);
+  });
+
+  test("runs opencode non-interactively with JSON events and the provider-qualified model", () => {
+    expect(getAgentCommand("opencode", "anthropic/claude-sonnet-4-5")).toEqual([
+      "opencode",
+      "run",
+      "--format",
+      "json",
+      "--auto",
+      "--model",
+      "anthropic/claude-sonnet-4-5",
     ]);
   });
 

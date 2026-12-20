@@ -21,6 +21,7 @@ Before installing Ralph, ensure you have:
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
   - [Codex CLI](https://github.com/openai/codex)
   - [Antigravity CLI](https://antigravity.google)
+  - [OpenCode](https://opencode.ai)
 - **Git** — For version control and GitHub features
 
 ### Optional (for building from source)
@@ -127,6 +128,9 @@ which codex
 
 # For Antigravity
 which agy
+
+# For OpenCode
+which opencode
 ```
 
 Each command should return a path. If not, install the appropriate agent:
@@ -135,6 +139,7 @@ Each command should return a path. If not, install the appropriate agent:
 - [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code)
 - [Codex CLI installation guide](https://github.com/openai/codex)
 - [Antigravity CLI installation guide](https://antigravity.google)
+- [OpenCode installation guide](https://opencode.ai/docs)
 
 ### Verify Git
 

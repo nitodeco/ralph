@@ -168,6 +168,33 @@ describe("getModelsForAgent", () => {
     expect(result.catalog?.source).toBe("live");
   });
 
+  test("returns the provider-qualified model ids listed by opencode models", async () => {
+    const commandCalls: string[] = [];
+    const result = await getModelsForAgent("opencode", {
+      commandExecutor: async (commandArguments) => {
+        commandCalls.push(commandArguments.join(" "));
+
+        return {
+          commandArguments,
+          exitCode: 0,
+          stdout:
+            "opencode/big-pickle\nanthropic/claude-sonnet-4-5\nopenrouter/meta-llama/llama-3.3-70b:free\n\nWarning: something\n",
+          stderr: "",
+        };
+      },
+      forceRefresh: true,
+    });
+
+    expect(commandCalls).toEqual(["opencode models"]);
+    expect(result.success).toBe(true);
+    expect(result.catalog?.models).toEqual([
+      "opencode/big-pickle",
+      "anthropic/claude-sonnet-4-5",
+      "openrouter/meta-llama/llama-3.3-70b:free",
+    ]);
+    expect(result.catalog?.source).toBe("live");
+  });
+
   test("parses clean model ids from noisy text output", async () => {
     const result = await getModelsForAgent("cursor", {
       commandExecutor: async (commandArguments) => ({

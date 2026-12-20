@@ -39,6 +39,9 @@ which codex
 
 # For Antigravity
 which agy
+
+# For OpenCode
+which opencode
 ```
 
 If the command returns nothing, the agent isn't in your PATH.
@@ -49,6 +52,7 @@ If the command returns nothing, the agent isn't in your PATH.
 - [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code)
 - [Codex CLI installation guide](https://github.com/openai/codex)
 - [Antigravity CLI installation guide](https://antigravity.google)
+- [OpenCode installation guide](https://opencode.ai/docs)
 
 3. **Add agent to PATH:**
 

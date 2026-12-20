@@ -5,6 +5,7 @@ import type { AgentType } from "./config/types.ts";
 
 const MODEL_CATALOG_CACHE_TTL_MS = 60_000;
 const MODEL_DISCOVERY_TIMEOUT_MS = 8_000;
+const PROVIDER_QUALIFIED_MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][\w.:/-]*$/;
 const MODEL_IDENTIFIER_PATTERN = /^[A-Za-z][A-Za-z0-9._:-]{0,78}[A-Za-z0-9]$/;
 const ANSI_ESCAPE_CHARACTER = String.fromCharCode(27);
 const ANSI_ESCAPE_PATTERN = new RegExp(`${ANSI_ESCAPE_CHARACTER}\\[[0-9;]*m`, "g");
@@ -21,6 +22,7 @@ const EXCLUDED_MODEL_TOKENS = new Set([
   "codex",
   "agy",
   "antigravity",
+  "opencode",
 ]);
 const ALLOWED_PLAIN_MODEL_IDENTIFIERS = new Set(["auto"]);
 
@@ -127,6 +129,7 @@ const MODEL_DISCOVERY_COMMANDS: Record<AgentType, string[][]> = {
     ["agent", "model", "list"],
   ],
   agy: [["agy", "models"]],
+  opencode: [["opencode", "models"]],
   claude: [],
   codex: [],
 };
@@ -238,6 +241,16 @@ function extractModelsFromTextOutput(outputText: string): string[] {
   }
 
   return uniqueModels(modelCandidates);
+}
+
+function parseProviderQualifiedModelsFromOutput(outputText: string): string[] {
+  return uniqueModels(
+    outputText
+      .replaceAll(ANSI_ESCAPE_PATTERN, "")
+      .split("\n")
+      .map((outputLine) => outputLine.trim())
+      .filter((outputLine) => PROVIDER_QUALIFIED_MODEL_PATTERN.test(outputLine)),
+  );
 }
 
 function parseModelsFromOutput(outputText: string): string[] {
@@ -400,7 +413,10 @@ export async function getModelsForAgent(
 
     try {
       const commandResult = await commandExecutor(commandArguments);
-      const parsedModels = parseModelsFromOutput(commandResult.stdout);
+      const parsedModels =
+        agentType === "opencode"
+          ? parseProviderQualifiedModelsFromOutput(commandResult.stdout)
+          : parseModelsFromOutput(commandResult.stdout);
 
       if (parsedModels.length > 0) {
         const uniqueParsedModels = uniqueModels(parsedModels);

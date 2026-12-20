@@ -120,3 +120,44 @@ test("agy runs detect the completion marker from streamed response deltas", asyn
     AGENT_COMMANDS.agy = originalAgyCommand;
   }
 });
+
+test("opencode text parts are retained and other events are ignored", () => {
+  expect(
+    parseStreamJsonLine(
+      '{"type":"text","timestamp":1,"sessionID":"ses_1","part":{"id":"prt_1","type":"text","text":"hello","time":{"start":1,"end":2}}}',
+    ),
+  ).toBe("hello");
+  expect(
+    parseStreamJsonLine(
+      '{"type":"step_start","timestamp":1,"sessionID":"ses_1","part":{"id":"prt_2","type":"step-start"}}',
+    ),
+  ).toBeNull();
+  expect(
+    parseStreamJsonLine(
+      '{"type":"tool_use","timestamp":1,"sessionID":"ses_1","part":{"id":"prt_3","type":"tool","tool":"bash","state":{"status":"completed","output":"<promise>COMPLETE</promise>"}}}',
+    ),
+  ).toBeNull();
+  expect(
+    parseStreamJsonLine(
+      '{"type":"step_finish","timestamp":1,"sessionID":"ses_1","part":{"id":"prt_4","type":"step-finish","reason":"stop"}}',
+    ),
+  ).toBeNull();
+});
+
+test("opencode runs detect the completion marker from streamed text parts", async () => {
+  const originalOpencodeCommand = AGENT_COMMANDS.opencode;
+
+  AGENT_COMMANDS.opencode = ["/bin/sh", "-c", 'printf "%s\\n" "$1"', "opencode-fixture"];
+
+  try {
+    const result = await new AgentRunner({
+      agentType: "opencode",
+      onOutput: () => {},
+      maxRetries: 0,
+    }).run('{"type":"text","part":{"type":"text","text":"<promise>COMPLETE</promise>"}}');
+
+    expect(result.isComplete).toBe(true);
+  } finally {
+    AGENT_COMMANDS.opencode = originalOpencodeCommand;
+  }
+});

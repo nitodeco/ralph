@@ -69,6 +69,19 @@ The `agent` setting determines which AI coding agent Ralph orchestrates.
 - Agent runs as `agy` command in print mode with `--output-format stream-json`
 - Models are discovered with `agy models`; set one with `"model": "<id>"` or via the model picker
 
+### OpenCode
+
+```json
+{
+  "agent": "opencode"
+}
+```
+
+- The open source [OpenCode](https://opencode.ai) CLI
+- Requires OpenCode installation and at least one configured provider (`opencode auth login`)
+- Agent runs as `opencode run --format json --auto`, so permissions that are not explicitly denied in your OpenCode config are auto-approved
+- Models use the `provider/model` format (for example `"model": "anthropic/claude-sonnet-4-5"`) and are discovered with `opencode models`; without a model, OpenCode uses its own configured default
+
 ## Timeout Configuration
 
 ### Agent Timeout

@@ -4,6 +4,7 @@ export interface StreamJsonMessage {
   type: string;
   subtype?: string;
   item?: { type: string; text?: string };
+  part?: { type: string; text?: string };
   text?: string;
   message?: {
     role: string;
@@ -52,6 +53,10 @@ export function parseStreamJsonLine(line: string): string | null {
 
     if (parsed.type === "item.completed" && parsed.item?.type === "agent_message") {
       return typeof parsed.item.text === "string" ? parsed.item.text : null;
+    }
+
+    if (parsed.type === "text" && parsed.part?.type === "text") {
+      return typeof parsed.part.text === "string" && parsed.part.text ? parsed.part.text : null;
     }
 
     if (parsed.type === "assistant" && Array.isArray(parsed.message?.content)) {
