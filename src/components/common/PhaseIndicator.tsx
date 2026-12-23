@@ -40,7 +40,7 @@ function getPhaseIcon(phase: AgentPhase): string {
   return ICON_BY_PHASE[phase];
 }
 
-export type PhaseIndicatorStyle = "dots" | "timeline" | "compact" | "minimal" | "auto";
+type PhaseIndicatorStyle = "dots" | "timeline" | "compact" | "minimal" | "auto";
 
 interface PhaseIndicatorProps {
   currentPhase: AgentPhase;

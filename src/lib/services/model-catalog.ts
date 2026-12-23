@@ -1,5 +1,4 @@
 import { ownedChildren } from "@/lib/application-lifecycle.ts";
-import { getConfigService } from "./container.ts";
 import { discoverCodexModels } from "./codex-model-discovery.ts";
 import type { AgentType } from "./config/types.ts";
 
@@ -39,7 +38,7 @@ interface ModelDiscoveryOptions {
   codexModelDiscoverer?: () => Promise<string[]>;
 }
 
-export interface AgentModelCatalog {
+interface AgentModelCatalog {
   agent: AgentType;
   models: string[];
   source: "live" | "cache" | "fallback";
@@ -474,12 +473,4 @@ export async function getModelsForAgent(
     success: false,
     error: `Unable to discover models for ${agentType}. Tried: ${attemptedCommands.join(" | ")}${commandErrors.length > 0 ? `\n${commandErrors.join("\n")}` : ""}`,
   };
-}
-
-export async function getModelsForCurrentAgent(
-  options?: ModelDiscoveryOptions,
-): Promise<AgentModelCatalogResult> {
-  const config = getConfigService().get();
-
-  return getModelsForAgent(config.agent, options);
 }

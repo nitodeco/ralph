@@ -14,7 +14,7 @@ export interface IterationLogTask {
   wasCompleted: boolean;
 }
 
-export interface ParallelTaskExecution {
+interface ParallelTaskExecution {
   taskId: string;
   taskTitle: string;
   taskIndex: number;
@@ -27,7 +27,7 @@ export interface ParallelTaskExecution {
   error: string | null;
 }
 
-export interface IterationLogParallelGroup {
+interface IterationLogParallelGroup {
   groupIndex: number;
   startedAt: string;
   completedAt: string | null;

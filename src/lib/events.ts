@@ -11,19 +11,19 @@ export interface AgentCompleteEvent {
   decompositionRequest?: DecompositionRequest;
 }
 
-export interface AgentErrorEvent {
+interface AgentErrorEvent {
   error: string;
   exitCode: number | null;
   isFatal: boolean;
   retryContexts?: IterationLogRetryContext[];
 }
 
-export interface EventMap {
+interface EventMap {
   "agent:complete": AgentCompleteEvent;
   "agent:error": AgentErrorEvent;
 }
 
-export type EventName = keyof EventMap;
+type EventName = keyof EventMap;
 
 type EventHandler<T> = (event: T) => void;
 

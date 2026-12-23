@@ -51,7 +51,7 @@ export function loadCommandHistory(): CommandHistory {
   }
 }
 
-export function saveCommandHistory(history: CommandHistory): void {
+function saveCommandHistory(history: CommandHistory): void {
   ensureProjectDirExists();
   history.lastUpdated = new Date().toISOString();
   writeFileIdempotent(getCommandHistoryFilePath(), JSON.stringify(history, null, "\t"));

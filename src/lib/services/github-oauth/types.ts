@@ -1,8 +1,3 @@
-export interface GitHubOAuthConfig {
-  clientId: string;
-  scope: string;
-}
-
 export interface DeviceCodeResponse {
   deviceCode: string;
   userCode: string;
@@ -11,18 +6,13 @@ export interface DeviceCodeResponse {
   pollingIntervalSeconds: number;
 }
 
-export interface OAuthTokenResponse {
+interface OAuthTokenResponse {
   accessToken: string;
   tokenType: string;
   scope: string;
   expiresAt?: string;
   refreshToken?: string;
   refreshTokenExpiresAt?: string;
-}
-
-export interface OAuthError {
-  error: string;
-  errorDescription?: string;
 }
 
 export type DeviceFlowPollResult =

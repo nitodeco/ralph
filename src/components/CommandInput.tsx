@@ -8,15 +8,8 @@ import {
 } from "@/lib/services/index.ts";
 import { type PastedTextSegment, TextInput, expandPastedSegments } from "./common/TextInput.tsx";
 
-export type TaskSubcommand = "done" | "undone" | "current" | "list";
-export type SessionSubcommand =
-  | "start"
-  | "stop"
-  | "resume"
-  | "pause"
-  | "clear"
-  | "refresh"
-  | "archive";
+type TaskSubcommand = "done" | "undone" | "current" | "list";
+type SessionSubcommand = "start" | "stop" | "resume" | "pause" | "clear" | "refresh" | "archive";
 
 export type SlashCommand =
   | "init"

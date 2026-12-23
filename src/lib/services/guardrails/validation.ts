@@ -13,7 +13,7 @@ function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
 }
 
-export function isPromptGuardrail(value: unknown): value is PromptGuardrail {
+function isPromptGuardrail(value: unknown): value is PromptGuardrail {
   if (!isObject(value)) {
     return false;
   }

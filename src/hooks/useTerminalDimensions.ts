@@ -1,11 +1,6 @@
 import { useWindowSize } from "ink";
 
-export interface TerminalDimensions {
-  width: number;
-  height: number;
-}
-
-export type TerminalBreakpoint = "narrow" | "medium" | "wide";
+type TerminalBreakpoint = "narrow" | "medium" | "wide";
 
 const NARROW_MAX_WIDTH = 60;
 const MEDIUM_MAX_WIDTH = 100;

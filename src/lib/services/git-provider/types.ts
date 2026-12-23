@@ -1,6 +1,6 @@
 export type GitProviderType = "github" | "gitlab" | "bitbucket" | "none";
 
-export type PullRequestState = "open" | "closed" | "merged";
+type PullRequestState = "open" | "closed" | "merged";
 
 export interface PullRequestCreateOptions {
   title: string;

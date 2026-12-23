@@ -1,6 +1,8 @@
-import type { SpinnerName } from "cli-spinners";
 import { Text } from "ink";
 import InkSpinner from "ink-spinner";
+import type React from "react";
+
+type SpinnerName = NonNullable<React.ComponentProps<typeof InkSpinner>["type"]>;
 
 type SpinnerVariant =
   | "default"

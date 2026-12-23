@@ -1,4 +1,4 @@
-export type FailureCategory =
+type FailureCategory =
   | "build_failure"
   | "test_failure"
   | "lint_error"

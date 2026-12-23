@@ -30,9 +30,9 @@ export interface VerificationConfig {
   failOnWarning: boolean;
 }
 
-export type TechnicalDebtSeverity = "low" | "medium" | "high" | "critical";
+type TechnicalDebtSeverity = "low" | "medium" | "high" | "critical";
 
-export interface TechnicalDebtReviewConfig {
+interface TechnicalDebtReviewConfig {
   enabled?: boolean;
   minSeverity?: TechnicalDebtSeverity;
   analyzeRetryPatterns?: boolean;
@@ -42,7 +42,7 @@ export interface TechnicalDebtReviewConfig {
   analyzePerformance?: boolean;
 }
 
-export type WorkflowMode = "standard" | "branches";
+type WorkflowMode = "standard" | "branches";
 
 export interface BranchModeConfig {
   enabled: boolean;
@@ -51,7 +51,7 @@ export interface BranchModeConfig {
   returnToBaseBranch?: boolean;
 }
 
-export interface GitHubOAuthTokens {
+interface GitHubOAuthTokens {
   accessToken: string;
   tokenType: string;
   scope: string;

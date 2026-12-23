@@ -1,6 +1,6 @@
 import type { BranchModeConfig } from "../config/types.ts";
 
-export type BranchOperationStatus = "success" | "error" | "skipped";
+type BranchOperationStatus = "success" | "error" | "skipped";
 
 export interface BranchOperationResult {
   status: BranchOperationStatus;

@@ -1,7 +1,3 @@
-export function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,

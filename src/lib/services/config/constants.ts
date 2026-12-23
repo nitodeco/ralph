@@ -23,19 +23,19 @@ export const DEFAULTS = {
   stuckThresholdMs: 5 * 60 * 1000,
 } as const;
 
-export const DEFAULT_VERIFICATION: VerificationConfig = {
+const DEFAULT_VERIFICATION: VerificationConfig = {
   enabled: false,
   failOnWarning: false,
 };
 
-export const DEFAULT_BRANCH_MODE: BranchModeConfig = {
+const DEFAULT_BRANCH_MODE: BranchModeConfig = {
   branchPrefix: "ralph",
   enabled: false,
   pushAfterCommit: true,
   returnToBaseBranch: true,
 };
 
-export const DEFAULT_GIT_PROVIDER: GitProviderConfig = {
+const DEFAULT_GIT_PROVIDER: GitProviderConfig = {
   autoCreatePr: false,
   prDraft: true,
 };
@@ -99,11 +99,8 @@ export const AGENT_CHOICES = VALID_AGENTS.map((agentType) => ({
   value: agentType,
 }));
 
-export const DEFAULT_AGENT_TIMEOUT_MS = DEFAULTS.agentTimeoutMs;
-export const DEFAULT_STUCK_THRESHOLD_MS = DEFAULTS.stuckThresholdMs;
 export const DEFAULT_MAX_OUTPUT_BUFFER_BYTES = DEFAULTS.maxOutputBufferBytes;
 export const DEFAULT_MEMORY_WARNING_THRESHOLD_MB = DEFAULTS.memoryWarningThresholdMb;
-export const DEFAULT_MEMORY_THRESHOLD_MB = DEFAULTS.memoryThresholdMb;
 export const DEFAULT_ENABLE_GC_HINTS = DEFAULTS.enableGcHints;
 
 export const AGENT_COMMANDS: Record<AgentType, string[]> = {

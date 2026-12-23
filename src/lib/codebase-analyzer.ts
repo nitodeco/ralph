@@ -2,12 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { GuardrailCategory, PromptGuardrail } from "@/types.ts";
 
-export type PackageManager = "npm" | "yarn" | "pnpm" | "bun" | "unknown";
-export type TestFramework = "jest" | "vitest" | "mocha" | "bun" | "unknown";
-export type Linter = "eslint" | "biome" | "oxlint" | "unknown";
-export type Formatter = "prettier" | "biome" | "oxfmt" | "unknown";
-export type Framework = "react" | "nextjs" | "vue" | "svelte" | "angular" | "unknown";
-export type BuildTool = "vite" | "webpack" | "turbopack" | "esbuild" | "parcel" | "unknown";
+type PackageManager = "npm" | "yarn" | "pnpm" | "bun" | "unknown";
+type TestFramework = "jest" | "vitest" | "mocha" | "bun" | "unknown";
+type Linter = "eslint" | "biome" | "oxlint" | "unknown";
+type Formatter = "prettier" | "biome" | "oxfmt" | "unknown";
+type Framework = "react" | "nextjs" | "vue" | "svelte" | "angular" | "unknown";
+type BuildTool = "vite" | "webpack" | "turbopack" | "esbuild" | "parcel" | "unknown";
 
 export interface CodebaseAnalysis {
   packageManager: PackageManager;

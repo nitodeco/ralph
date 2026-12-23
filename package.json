@@ -27,6 +27,7 @@
     "docs:check": "bun run --cwd docs check"
   },
   "dependencies": {
+    "chalk": "6.0.1",
     "ink": "8.0.0",
     "ink-select-input": "6.2.0",
     "ink-spinner": "5.0.0",

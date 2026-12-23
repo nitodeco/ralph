@@ -24,17 +24,3 @@ export function handleMigrateCommand(version: string): void {
     process.exit(1);
   }
 }
-
-export function printMigrateStatus(): void {
-  const hasLocal = hasLocalRalphDir();
-
-  if (!hasLocal) {
-    console.log("No local .ralph directory found.");
-
-    return;
-  }
-
-  console.log("Local .ralph directory found in this repository.");
-  console.log("Run 'ralph migrate' to remove it.");
-  console.log("\nNote: Ralph now stores all project data in ~/.ralph/projects/");
-}

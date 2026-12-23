@@ -697,5 +697,3 @@ export function TextInput({
 
   return <Text>{textContent}</Text>;
 }
-
-export default TextInput;

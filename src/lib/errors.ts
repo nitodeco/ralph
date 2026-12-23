@@ -206,12 +206,3 @@ export function categorizeAgentErrorFull(
     suggestion: getErrorSuggestion(code),
   };
 }
-
-export function printError(error: RalphError, verbose = false): void {
-  console.error(formatError(error, verbose));
-}
-
-export function printErrorWithContext(error: RalphError, context: string, verbose = false): void {
-  console.error(`\n${context}:`);
-  console.error(formatError(error, verbose));
-}

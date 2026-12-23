@@ -48,7 +48,7 @@ export function initializeServices(services: ServiceContainer): void {
   container = services;
 }
 
-export function getServices(): ServiceContainer {
+function getServices(): ServiceContainer {
   if (container === null) {
     throw new Error("Services have not been initialized. Call bootstrapServices() first.");
   }
