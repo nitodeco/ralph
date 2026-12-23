@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 
 export type ContentHash = string;
 
-export interface OperationEntry {
+interface OperationEntry {
   operationId: string;
   timestamp: number;
   contentHash: ContentHash | null;

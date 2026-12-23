@@ -12,9 +12,7 @@ import { match } from "ts-pattern";
 import { getProjectRegistryService, isInitialized } from "./services/container.ts";
 
 export const LOCAL_RALPH_DIR = ".ralph";
-export const GLOBAL_RALPH_DIR = join(homedir(), ".ralph");
-export const REGISTRY_PATH = join(GLOBAL_RALPH_DIR, "registry.json");
-export const PROJECTS_DIR = join(GLOBAL_RALPH_DIR, "projects");
+const GLOBAL_RALPH_DIR = join(homedir(), ".ralph");
 export const GLOBAL_CONFIG_PATH = join(GLOBAL_RALPH_DIR, "config.json");
 export const LOCAL_BIN_DIR = join(homedir(), ".local", "bin");
 export const SYSTEM_BIN_DIR = "/usr/local/bin";
@@ -99,18 +97,11 @@ export function isDirectoryWritable(directory: string): boolean {
   }
 }
 
-export function isDirectoryInPath(directory: string): boolean {
-  const pathEnv = process.env.PATH || "";
-  const paths = pathEnv.split(":");
-
-  return paths.includes(directory);
-}
-
 export function needsMigration(currentBinaryPath: string): boolean {
   return currentBinaryPath.startsWith(SYSTEM_BIN_DIR) && !isDirectoryWritable(SYSTEM_BIN_DIR);
 }
 
-export function getShellConfigPath(): string | null {
+function getShellConfigPath(): string | null {
   const shell = process.env.SHELL || "";
   const shellName = shell.split("/").pop() || "";
   const home = homedir();

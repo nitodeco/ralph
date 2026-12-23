@@ -100,7 +100,7 @@ function sendNotificationWithAppleScript(title: string, message: string): boolea
   }
 }
 
-export async function sendSystemNotification(
+async function sendSystemNotification(
   event: NotificationEvent,
   projectName?: string,
 ): Promise<boolean> {
@@ -120,7 +120,7 @@ export async function sendSystemNotification(
   return sendNotificationWithAppleScript(title, message);
 }
 
-export async function sendWebhookNotification(
+async function sendWebhookNotification(
   webhookUrl: string,
   event: NotificationEvent,
   projectName?: string,
@@ -149,7 +149,7 @@ export async function sendWebhookNotification(
   }
 }
 
-export function writeMarkerFile(
+function writeMarkerFile(
   markerFilePath: string,
   event: NotificationEvent,
   projectName?: string,

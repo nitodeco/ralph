@@ -29,15 +29,15 @@ function isArray(value: unknown): value is unknown[] {
   return Array.isArray(value);
 }
 
-export function isSessionStatus(value: unknown): value is SessionStatus {
+function isSessionStatus(value: unknown): value is SessionStatus {
   return isString(value) && VALID_SESSION_STATUSES.includes(value as SessionStatus);
 }
 
-export function isTaskExecutionStatus(value: unknown): value is TaskExecutionStatus {
+function isTaskExecutionStatus(value: unknown): value is TaskExecutionStatus {
   return isString(value) && VALID_TASK_EXECUTION_STATUSES.includes(value as TaskExecutionStatus);
 }
 
-export function isActiveTaskExecution(value: unknown): value is ActiveTaskExecution {
+function isActiveTaskExecution(value: unknown): value is ActiveTaskExecution {
   if (!isObject(value)) {
     return false;
   }
@@ -63,7 +63,7 @@ export function isActiveTaskExecution(value: unknown): value is ActiveTaskExecut
   return true;
 }
 
-export function isParallelExecutionGroup(value: unknown): value is ParallelExecutionGroup {
+function isParallelExecutionGroup(value: unknown): value is ParallelExecutionGroup {
   if (!isObject(value)) {
     return false;
   }
@@ -85,7 +85,7 @@ export function isParallelExecutionGroup(value: unknown): value is ParallelExecu
   return taskExecutions.every((execution) => isActiveTaskExecution(execution));
 }
 
-export function isParallelSessionState(value: unknown): value is ParallelSessionState {
+function isParallelSessionState(value: unknown): value is ParallelSessionState {
   if (!isObject(value)) {
     return false;
   }

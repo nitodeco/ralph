@@ -88,7 +88,7 @@ export function compareVersions(current: string, latest: string): number {
   return 0;
 }
 
-export function getBinaryPath(): string {
+function getBinaryPath(): string {
   const binaryPath = process.execPath;
 
   if (binaryPath.includes("bun")) {
@@ -100,7 +100,7 @@ export function getBinaryPath(): string {
   return binaryPath;
 }
 
-export function getTargetInstallPath(): {
+function getTargetInstallPath(): {
   targetPath: string;
   requiresMigration: boolean;
   currentPath: string;
@@ -223,7 +223,7 @@ export function getRemoveOldBinaryCommand(oldPath: string): string {
   return `rm ${oldPath}`;
 }
 
-export function shouldCheckForUpdates(): boolean {
+function shouldCheckForUpdates(): boolean {
   const config = getConfigService().get();
   const lastCheck = config.lastUpdateCheck ?? 0;
   const now = Date.now();
@@ -231,7 +231,7 @@ export function shouldCheckForUpdates(): boolean {
   return now - lastCheck >= UPDATE_CHECK_INTERVAL_MS;
 }
 
-export function isVersionSkipped(version: string): boolean {
+function isVersionSkipped(version: string): boolean {
   const config = getConfigService().get();
 
   return config.skipVersion === version;

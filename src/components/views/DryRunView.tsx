@@ -6,7 +6,7 @@ import type { RalphConfig } from "@/types.ts";
 import { Spinner } from "../common/Spinner.tsx";
 import { Header } from "../Header.tsx";
 
-export interface DryRunState {
+interface DryRunState {
   status: "idle" | "validating" | "simulating" | "complete";
   currentIteration: number;
   logs: string[];

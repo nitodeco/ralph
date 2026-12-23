@@ -2,9 +2,9 @@ import type { IterationLog, SessionStatistics } from "@/types.ts";
 import { appendProgress } from "../progress.ts";
 import type { Handler, TechnicalDebtStateCallback } from "./types.ts";
 
-export type TechnicalDebtSeverity = "low" | "medium" | "high" | "critical";
+type TechnicalDebtSeverity = "low" | "medium" | "high" | "critical";
 
-export type TechnicalDebtCategory =
+type TechnicalDebtCategory =
   | "retry_patterns"
   | "verification_failures"
   | "decomposition_frequency"
@@ -12,7 +12,7 @@ export type TechnicalDebtCategory =
   | "performance"
   | "process";
 
-export interface TechnicalDebtItem {
+interface TechnicalDebtItem {
   id: string;
   category: TechnicalDebtCategory;
   severity: TechnicalDebtSeverity;

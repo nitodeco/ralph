@@ -143,10 +143,6 @@ export function registerProvider(type: GitProviderType, factory: ProviderFactory
   providerRegistry.set(type, factory);
 }
 
-export function unregisterProvider(type: GitProviderType): boolean {
-  return providerRegistry.delete(type);
-}
-
 export function createGitProviderService(): GitProviderService {
   function detectProvider(remoteUrl: string): RemoteInfo {
     return parseRemoteUrl(remoteUrl);

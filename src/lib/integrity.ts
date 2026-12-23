@@ -6,7 +6,7 @@ import { validateConfig } from "./services/index.ts";
 import { isPrd } from "./services/prd/validation.ts";
 import { isSession } from "./services/session/validation.ts";
 
-export interface IntegrityIssue {
+interface IntegrityIssue {
   file: string;
   message: string;
   severity: "error" | "warning";

@@ -18,7 +18,7 @@ function getGlobalFallbackPidPath(): string {
   return join(homedir(), ".ralph", "ralph.pid");
 }
 
-export function getPidFilePath(): string {
+function getPidFilePath(): string {
   if (!isInitialized()) {
     return getGlobalFallbackPidPath();
   }
@@ -63,7 +63,7 @@ function ownsDaemonPid(pid: number): boolean {
   return result.status === 0 && result.stdout.trim().endsWith(" --daemon-child");
 }
 
-export function readPidFile(): number | null {
+function readPidFile(): number | null {
   const pidFilePath = getPidFilePath();
 
   if (!existsSync(pidFilePath)) {
@@ -95,7 +95,7 @@ function deletePidFile(pid: number): void {
   }
 }
 
-export function isProcessRunning(pid: number): boolean {
+function isProcessRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
 

@@ -1,4 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "project": ["src/**/*.ts", "src/**/*.tsx"]
+  "entry": ["src/lib/__test__/update-preload.ts"],
+  "project": ["src/**/*.ts", "src/**/*.tsx"],
+  "ignoreBinaries": ["terminal-notifier", "caffeinate"]
 }

@@ -15,20 +15,6 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
-export function isRalphConfig(value: unknown): value is RalphConfig {
-  if (!isObject(value)) {
-    return false;
-  }
-
-  const { agent } = value;
-
-  if (!isString(agent) || !VALID_AGENTS.includes(agent as RalphConfig["agent"])) {
-    return false;
-  }
-
-  return true;
-}
-
 export function isPartialRalphConfig(value: unknown): value is Partial<RalphConfig> {
   if (!isObject(value)) {
     return false;

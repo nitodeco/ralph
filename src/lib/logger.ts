@@ -6,7 +6,6 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
-  readFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -15,7 +14,7 @@ import { checkAndRotateFile, formatTimestamp } from "./logging-utils.ts";
 import { ensureProjectDirExists } from "./paths.ts";
 import { getProjectRegistryService, isInitialized } from "./services/container.ts";
 
-export type LogLevel = "debug" | "info" | "warn" | "error";
+type LogLevel = "debug" | "info" | "warn" | "error";
 
 interface LogEntry {
   timestamp: string;
@@ -232,24 +231,6 @@ export function getLogger(config?: LoggerConfig): Logger {
   }
 
   return loggerInstance;
-}
-
-export function createLogger(config?: LoggerConfig): Logger {
-  return new Logger(config);
-}
-
-export function readLogFile(logFilePath?: string): string | null {
-  const filePath = logFilePath ?? getDefaultLogFile();
-
-  if (!existsSync(filePath)) {
-    return null;
-  }
-
-  try {
-    return readFileSync(filePath, "utf8");
-  } catch {
-    return null;
-  }
 }
 
 const LOG_BLOCK_SIZE_IN_BYTES = 8_192;

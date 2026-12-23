@@ -69,18 +69,6 @@ export function displayStatisticsReport(statistics: SessionStatistics): void {
   console.log(report);
 }
 
-export function printStatisticsReport(session: Session | null): void {
-  if (!session) {
-    console.log("No session data available.");
-
-    return;
-  }
-
-  const report = generateStatisticsReport(session.statistics);
-
-  console.log(report);
-}
-
 export function calculateStatisticsFromLogs(session: Session): SessionStatistics {
   const logs = getAllIterationLogs();
   const completedLogs = logs.filter((log) => log.status === "completed" || log.status === "failed");

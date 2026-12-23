@@ -4,7 +4,7 @@ export function formatTimestamp(): string {
   return new Date().toISOString();
 }
 
-export function rotateFile(filePath: string, maxBackupFiles: number): void {
+function rotateFile(filePath: string, maxBackupFiles: number): void {
   if (!existsSync(filePath)) {
     return;
   }

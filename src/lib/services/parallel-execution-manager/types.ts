@@ -14,13 +14,6 @@ export interface ParallelGroupState {
   startTime: number;
 }
 
-export interface ParallelTaskResult {
-  taskId: string;
-  taskTitle: string;
-  success: boolean;
-  error: string | null;
-}
-
 export interface StartGroupResult {
   started: boolean;
   groupIndex: number;

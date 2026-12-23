@@ -30,7 +30,7 @@ export {
 export { printHelp, printVersion } from "./help.ts";
 export { printList } from "./list.ts";
 export { handleMemoryClear, handleMemoryExport, printMemory } from "./memory.ts";
-export { handleMigrateCommand, printMigrateStatus } from "./migrate.ts";
+export { handleMigrateCommand } from "./migrate.ts";
 export { handleProgressAdd, handleProgressClear, printProgress } from "./progress.ts";
 export { handleProjectsPrune, printCurrentProject, printProjects } from "./projects.ts";
 export { printStatus } from "./status.ts";

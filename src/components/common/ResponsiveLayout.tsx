@@ -1,7 +1,7 @@
 import { Box, useWindowSize } from "ink";
 import { createContext, useContext } from "react";
 
-export type TerminalBreakpoint = "narrow" | "medium" | "wide";
+type TerminalBreakpoint = "narrow" | "medium" | "wide";
 
 export interface ResponsiveContextValue {
   width: number;

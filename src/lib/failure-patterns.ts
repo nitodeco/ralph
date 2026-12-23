@@ -28,7 +28,7 @@ function createEmptyFailureHistory(): FailureHistory {
   };
 }
 
-export function loadFailureHistory(): FailureHistory {
+function loadFailureHistory(): FailureHistory {
   const failureHistoryFilePath = getFailureHistoryFilePath();
 
   if (!existsSync(failureHistoryFilePath)) {
@@ -53,7 +53,7 @@ export function loadFailureHistory(): FailureHistory {
   }
 }
 
-export function saveFailureHistory(history: FailureHistory): void {
+function saveFailureHistory(history: FailureHistory): void {
   ensureProjectDirExists();
   writeFileIdempotent(getFailureHistoryFilePath(), JSON.stringify(history, null, "\t"));
 }

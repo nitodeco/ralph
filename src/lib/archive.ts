@@ -12,7 +12,7 @@ interface ArchivedTasks {
   tasks: PrdTask[];
 }
 
-export function ensureArchiveDirExists(): void {
+function ensureArchiveDirExists(): void {
   const archiveDir = getArchiveDir();
 
   if (!existsSync(archiveDir)) {
@@ -24,7 +24,7 @@ function generateArchiveTimestamp(): string {
   return new Date().toISOString().replace(/[:.]/g, "-");
 }
 
-export function archiveCompletedTasks(prd: Prd): Prd {
+function archiveCompletedTasks(prd: Prd): Prd {
   const completedTasks = prd.tasks.filter((task) => task.done);
 
   if (completedTasks.length === 0) {
@@ -53,7 +53,7 @@ export function archiveCompletedTasks(prd: Prd): Prd {
   return updatedPrd;
 }
 
-export function archiveProgressFile(): void {
+function archiveProgressFile(): void {
   const progressFilePath = getProgressFilePath();
 
   if (!existsSync(progressFilePath)) {

@@ -9,8 +9,6 @@ export const TASK_OUTPUT_START = "<task_output>";
 export const TASK_OUTPUT_END = "</task_output>";
 export const DECOMPOSITION_OUTPUT_START = "<decomposition_output>";
 export const DECOMPOSITION_OUTPUT_END = "</decomposition_output>";
-export const PLAN_OUTPUT_START = "<plan_output>";
-export const PLAN_OUTPUT_END = "</plan_output>";
 
 export interface BuildPromptOptions {
   instructions?: string | null;

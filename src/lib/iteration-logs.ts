@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ITERATION_FILENAME_PADDING } from "@/lib/constants/ui.ts";
 import type {
@@ -50,7 +50,7 @@ export function initializeLogsIndex(sessionId: string, projectName: string): voi
   writeFileIdempotent(getIndexFilePath(), JSON.stringify(index, null, 2));
 }
 
-export function loadIterationLogsIndex(): IterationLogsIndex | null {
+function loadIterationLogsIndex(): IterationLogsIndex | null {
   const indexPath = getIndexFilePath();
 
   if (!existsSync(indexPath)) {
@@ -129,7 +129,7 @@ export function startIterationLog(options: StartIterationLogOptions): void {
   updateLogsIndex(iteration, "running");
 }
 
-export function loadIterationLog(iteration: number): IterationLog | null {
+function loadIterationLog(iteration: number): IterationLog | null {
   const filePath = getIterationFilePath(iteration);
 
   if (!existsSync(filePath)) {
@@ -231,80 +231,6 @@ export function appendIterationError(
 
   log.errors.push(errorEntry);
   writeFileIdempotent(getIterationFilePath(iteration), JSON.stringify(log, null, 2));
-}
-
-export function updateIterationAgentInfo(
-  iteration: number,
-  updates: Partial<{ retryCount: number; outputLength: number }>,
-): void {
-  const log = loadIterationLog(iteration);
-
-  if (!log) {
-    return;
-  }
-
-  if (updates.retryCount !== undefined) {
-    log.agent.retryCount = updates.retryCount;
-  }
-
-  if (updates.outputLength !== undefined) {
-    log.agent.outputLength = updates.outputLength;
-  }
-
-  writeFileIdempotent(getIterationFilePath(iteration), JSON.stringify(log, null, 2));
-}
-
-export function cleanupOldLogs(maxAgeDays: number): number {
-  const logsDir = getLogsDir();
-
-  if (!existsSync(logsDir)) {
-    return 0;
-  }
-
-  const maxAgeMs = maxAgeDays * 24 * 60 * 60 * 1000;
-  const now = Date.now();
-  let deletedCount = 0;
-
-  try {
-    const files = readdirSync(logsDir);
-
-    for (const file of files) {
-      if (file === INDEX_FILE) {
-        continue;
-      }
-
-      const filePath = join(logsDir, file);
-
-      try {
-        const stats = statSync(filePath);
-
-        if (now - stats.mtimeMs > maxAgeMs) {
-          unlinkSync(filePath);
-          deletedCount++;
-        }
-      } catch {
-        // File may have been deleted by another process, ignore
-      }
-    }
-
-    if (deletedCount > 0) {
-      const index = loadIterationLogsIndex();
-
-      if (index) {
-        index.iterations = index.iterations.filter((entry) => {
-          const filePath = join(getLogsDir(), entry.filename);
-
-          return existsSync(filePath);
-        });
-        index.lastUpdatedAt = formatTimestamp();
-        writeFileIdempotent(getIndexFilePath(), JSON.stringify(index, null, 2));
-      }
-    }
-  } catch {
-    return deletedCount;
-  }
-
-  return deletedCount;
 }
 
 export function getAllIterationLogs(): IterationLog[] {
