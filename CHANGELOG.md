@@ -1,5 +1,20 @@
 # ralph
 
+## 0.17.0
+
+### Minor Changes
+
+- bd9c93a: Add Antigravity (`agy`) as an agent provider, including setup wizard selection, stream-json output parsing, and model discovery via `agy models`.
+- f33ebce: Add OpenCode (`opencode`) as an agent provider, with JSON event streaming, provider-qualified model discovery via `opencode models`, and setup wizard support.
+
+### Patch Changes
+
+- fe841ed: Update development dependencies (oxfmt, oxlint, knip, lefthook, @types/react, react-devtools-core) to their latest patch and minor versions.
+- fbeef0a: Declare direct `chalk` dependency, remove dead code and unused exports flagged by Knip, and enforce `knip` in CI.
+- 4ffaefe: Security patches
+- eeaae22: Upgrade `ink` from 7.1.1 to 8.0.0 and migrate terminal dimension hooks/layouts to `useWindowSize()`.
+- f91a097: Upgrade `typescript` from 6.0.3 to 7.1.2 (native Go compiler).
+
 ## 0.16.4
 
 ### Patch Changes
