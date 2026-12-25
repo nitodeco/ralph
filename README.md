@@ -11,7 +11,7 @@
 
 </div>
 
-Ralph automates the process of working through a Product Requirements Document (PRD) by orchestrating AI coding agents (Cursor, Claude Code, Codex, Antigravity, or OpenCode) to complete tasks one at a time.
+Ralph automates the process of working through a Product Requirements Document (PRD) by orchestrating AI coding agents (Cursor, Claude Code, Codex, Antigravity, OpenCode, or T3 Code) to complete tasks one at a time.
 Ralph is inspired by the Ralph loop methodology created by Geoffrey Huntley and outlines in this article: https://ghuntley.com/ralph/
 
 ## Installation
@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/nitodeco/ralph/main/scripts/install
 ralph init
 ```
 
-This will interactively create all necessary files in the user directory (`~/.ralph`). You'll be prompted to select your preferred AI agent (Cursor, Claude Code, Codex, Antigravity, or OpenCode).
+This will interactively create all necessary files in the user directory (`~/.ralph`). You'll be prompted to select your preferred AI agent (Cursor, Claude Code, Codex, Antigravity, OpenCode, or T3 Code).
 
 ### 2. Run the agent
 
@@ -65,7 +65,7 @@ Ralph uses a layered configuration system with global (`~/.ralph/config.json`) a
 
 | Option             | Type                                  | Default              | Description                                                |
 | ------------------ | ------------------------------------- | -------------------- | ---------------------------------------------------------- |
-| `agent`            | `"cursor"` \| `"claude"` \| `"codex"` \| `"agy"` \| `"opencode"` | `"cursor"`           | AI coding agent to use                                     |
+| `agent`            | `"cursor"` \| `"claude"` \| `"codex"` \| `"agy"` \| `"opencode"` \| `"t3"` | `"cursor"`           | AI coding agent to use                                     |
 | `maxRetries`       | number                                | `3`                  | Maximum retry attempts per iteration                       |
 | `retryDelayMs`     | number                                | `5000`               | Delay between retries (ms)                                 |
 | `agentTimeoutMs`   | number                                | `1800000`            | Agent timeout per iteration (30 min)                       |
@@ -135,6 +135,7 @@ One of the following AI coding agents must be installed and available in your PA
 - **[Codex CLI](https://github.com/openai/codex)** - available as `codex` command
 - **[Antigravity CLI](https://antigravity.google)** - available as `agy` command
 - **[OpenCode](https://opencode.ai)** - available as `opencode` command
+- **[T3 Code](https://t3.codes)** - available as `t3` command (the T3 Code server must be running and the project added to T3 Code)
 
 ## Development
 

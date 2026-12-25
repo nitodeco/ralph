@@ -1,7 +1,10 @@
 import { ownedChildren, terminateChild } from "@/lib/application-lifecycle.ts";
 import { setTimeout as wait } from "node:timers/promises";
 import { OutputBuffer } from "./output-buffer.ts";
-import { DEFAULT_MAX_OUTPUT_BUFFER_BYTES } from "./services/config/constants.ts";
+import {
+  DEFAULT_MAX_OUTPUT_BUFFER_BYTES,
+  NON_STREAMING_AGENTS,
+} from "./services/config/constants.ts";
 import { parseStreamJsonLine } from "@/lib/agent-stream.ts";
 import { DEFAULTS } from "@/lib/constants/defaults.ts";
 import {
@@ -342,7 +345,9 @@ export class AgentRunner {
     const logger = getLogger({ logFilePath: this.config.logFilePath });
     const baseCommand = getAgentCommand(this.config.agentType, this.config.model);
     const agentTimeoutMs = this.config.timeoutMs ?? DEFAULTS.agentTimeoutMs;
-    const stuckThresholdMs = this.config.stuckThresholdMs ?? DEFAULTS.stuckThresholdMs;
+    const stuckThresholdMs = NON_STREAMING_AGENTS.includes(this.config.agentType)
+      ? 0
+      : (this.config.stuckThresholdMs ?? DEFAULTS.stuckThresholdMs);
     const effectivePrompt = additionalContext ? `${prompt}\n\n${additionalContext}` : prompt;
 
     const { throttled: throttledSetOutput, flush: flushOutput } = createThrottledFunction(

@@ -84,7 +84,7 @@ export const DEFAULT_CONFIG: RalphConfig = {
   retryDelayMs: DEFAULTS.retryDelayMs,
 };
 
-export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex", "agy", "opencode"];
+export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex", "agy", "opencode", "t3"];
 
 export const AGENT_DISPLAY_NAME_BY_AGENT_TYPE: Record<AgentType, string> = {
   agy: "Antigravity",
@@ -92,6 +92,7 @@ export const AGENT_DISPLAY_NAME_BY_AGENT_TYPE: Record<AgentType, string> = {
   codex: "Codex",
   cursor: "Cursor",
   opencode: "OpenCode",
+  t3: "T3 Code",
 };
 
 export const AGENT_CHOICES = VALID_AGENTS.map((agentType) => ({
@@ -116,6 +117,7 @@ export const AGENT_COMMANDS: Record<AgentType, string[]> = {
   codex: ["codex", "exec", "--full-auto", "--json"],
   cursor: ["agent", "-p", "--force", "--output-format", "stream-json", "--stream-partial-output"],
   opencode: ["opencode", "run", "--format", "json", "--auto"],
+  t3: ["t3", "thread", "start", "--wait", "--json"],
 };
 
 export const PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE: Record<AgentType, string[]> = {
@@ -124,4 +126,9 @@ export const PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE: Record<AgentType, string[]> = 
   codex: [],
   cursor: [],
   opencode: [],
+  t3: ["."],
 };
+
+export const NON_STREAMING_AGENTS: AgentType[] = ["t3"];
+
+export const T3_PROVIDER_QUALIFIED_MODEL_PATTERN = /^([^/\s]+)\/(\S+)$/;

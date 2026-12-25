@@ -70,6 +70,20 @@ describe("validateConfig", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  test("validates valid t3 agent config", () => {
+    const result = validateConfig({ agent: "t3", model: "claudeAgent/claude-sonnet-4-5" });
+
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  test("rejects a t3 model without a provider instance", () => {
+    const result = validateConfig({ agent: "t3", model: "claude-sonnet-4-5" });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((error) => error.field)).toEqual(["model"]);
+  });
+
   test("validates valid claude agent config", () => {
     const result = validateConfig({ agent: "claude" });
 
@@ -429,6 +443,22 @@ describe("getAgentCommand", () => {
       "--model",
       "anthropic/claude-sonnet-4-5",
     ]);
+  });
+
+  test("runs t3 threads in the current project and splits the provider-qualified model", () => {
+    expect(getAgentCommand("t3", "claudeAgent/claude-sonnet-4-5")).toEqual([
+      "t3",
+      "thread",
+      "start",
+      "--wait",
+      "--json",
+      "--provider",
+      "claudeAgent",
+      "--model",
+      "claude-sonnet-4-5",
+      ".",
+    ]);
+    expect(getAgentCommand("t3")).toEqual(["t3", "thread", "start", "--wait", "--json", "."]);
   });
 
   test("keeps the model as the last argument for agents without a prompt flag", () => {

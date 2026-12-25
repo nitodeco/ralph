@@ -8,7 +8,7 @@ import type {
   IterationLogsIndex,
   IterationLogsIndexEntry,
 } from "@/types/session.types.ts";
-import type { AgyStepUpdateEvent, StreamJsonMessage } from "./agent-stream.ts";
+import type { AgyStepUpdateEvent, StreamJsonMessage, T3ThreadRunResult } from "./agent-stream.ts";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -38,6 +38,17 @@ export function isAgyStepUpdateEvent(value: unknown): value is AgyStepUpdateEven
   const { step_update: stepUpdate } = value;
 
   return isObject(stepUpdate) && isString(stepUpdate.step_type);
+}
+
+export function isT3ThreadRunResult(value: unknown): value is T3ThreadRunResult {
+  return (
+    isObject(value) &&
+    isString(value.threadId) &&
+    isString(value.status) &&
+    !("type" in value) &&
+    (value.reply === undefined || value.reply === null || isString(value.reply)) &&
+    (value.error === undefined || value.error === null || isString(value.error))
+  );
 }
 
 export function isAgyStreamEvent(value: unknown): value is { event: string } {

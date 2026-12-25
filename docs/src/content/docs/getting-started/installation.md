@@ -22,6 +22,7 @@ Before installing Ralph, ensure you have:
   - [Codex CLI](https://github.com/openai/codex)
   - [Antigravity CLI](https://antigravity.google)
   - [OpenCode](https://opencode.ai)
+  - [T3 Code](https://t3.codes)
 - **Git** — For version control and GitHub features
 
 ### Optional (for building from source)
@@ -131,6 +132,9 @@ which agy
 
 # For OpenCode
 which opencode
+
+# For T3 Code
+which t3
 ```
 
 Each command should return a path. If not, install the appropriate agent:
@@ -140,6 +144,7 @@ Each command should return a path. If not, install the appropriate agent:
 - [Codex CLI installation guide](https://github.com/openai/codex)
 - [Antigravity CLI installation guide](https://antigravity.google)
 - [OpenCode installation guide](https://opencode.ai/docs)
+- [T3 Code](https://t3.codes)
 
 ### Verify Git
 
