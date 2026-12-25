@@ -1,4 +1,9 @@
-import { isAgyStepUpdateEvent, isAgyStreamEvent, isStreamJsonMessage } from "@/lib/type-guards.ts";
+import {
+  isAgyStepUpdateEvent,
+  isAgyStreamEvent,
+  isStreamJsonMessage,
+  isT3ThreadRunResult,
+} from "@/lib/type-guards.ts";
 
 export interface StreamJsonMessage {
   type: string;
@@ -11,6 +16,13 @@ export interface StreamJsonMessage {
     content: { type: string; text?: string }[];
   };
   result?: string;
+}
+
+export interface T3ThreadRunResult {
+  threadId: string;
+  status: string;
+  reply?: string | null;
+  error?: string | null;
 }
 
 export interface AgyStepUpdateEvent {
@@ -42,6 +54,10 @@ export function parseStreamJsonLine(line: string): string | null {
 
   try {
     const parsed: unknown = JSON.parse(line);
+
+    if (isT3ThreadRunResult(parsed)) {
+      return (parsed.status === "completed" ? parsed.reply : parsed.error) || null;
+    }
 
     if (isAgyStreamEvent(parsed)) {
       return parseAgyStreamEvent(parsed);

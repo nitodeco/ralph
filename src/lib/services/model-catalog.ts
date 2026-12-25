@@ -22,6 +22,7 @@ const EXCLUDED_MODEL_TOKENS = new Set([
   "agy",
   "antigravity",
   "opencode",
+  "t3",
 ]);
 const ALLOWED_PLAIN_MODEL_IDENTIFIERS = new Set(["auto"]);
 
@@ -129,6 +130,7 @@ const MODEL_DISCOVERY_COMMANDS: Record<AgentType, string[][]> = {
   ],
   agy: [["agy", "models"]],
   opencode: [["opencode", "models"]],
+  t3: [],
   claude: [],
   codex: [],
 };

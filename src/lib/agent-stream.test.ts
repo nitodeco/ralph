@@ -161,3 +161,43 @@ test("opencode runs detect the completion marker from streamed text parts", asyn
     AGENT_COMMANDS.opencode = originalOpencodeCommand;
   }
 });
+
+test("T3 Code thread results return the reply when completed and the error otherwise", () => {
+  expect(
+    parseStreamJsonLine(
+      '{"threadId":"mcp:1","runId":"run:1","status":"completed","reply":"done","error":null}',
+    ),
+  ).toBe("done");
+  expect(
+    parseStreamJsonLine(
+      '{"threadId":"mcp:1","runId":"run:1","status":"failed","reply":null,"error":"Provider crashed"}',
+    ),
+  ).toBe("Provider crashed");
+  expect(
+    parseStreamJsonLine(
+      '{"threadId":"mcp:1","runId":"run:1","status":"completed","reply":"","error":null}',
+    ),
+  ).toBeNull();
+});
+
+test("T3 Code runs detect the completion marker without being killed as stuck", async () => {
+  const originalT3Command = AGENT_COMMANDS.t3;
+
+  AGENT_COMMANDS.t3 = ["/bin/sh", "-c", 'sleep 0.5; printf "%s\\n" "$2"', "t3-fixture"];
+
+  try {
+    const result = await new AgentRunner({
+      agentType: "t3",
+      onOutput: () => {},
+      maxRetries: 0,
+      stuckThresholdMs: 100,
+    }).run(
+      '{"threadId":"mcp:1","runId":"run:1","status":"completed","reply":"<promise>COMPLETE</promise>","error":null}',
+    );
+
+    expect(result.isComplete).toBe(true);
+    expect(result.success).toBe(true);
+  } finally {
+    AGENT_COMMANDS.t3 = originalT3Command;
+  }
+});

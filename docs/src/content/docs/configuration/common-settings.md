@@ -82,6 +82,21 @@ The `agent` setting determines which AI coding agent Ralph orchestrates.
 - Agent runs as `opencode run --format json --auto`, so permissions that are not explicitly denied in your OpenCode config are auto-approved
 - Models use the `provider/model` format (for example `"model": "anthropic/claude-sonnet-4-5"`) and are discovered with `opencode models`; without a model, OpenCode uses its own configured default
 
+### T3 Code
+
+```json
+{
+  "agent": "t3",
+  "model": "claudeAgent/claude-sonnet-4-5"
+}
+```
+
+- Runs each iteration as a [T3 Code](https://t3.codes) thread through the `t3` CLI: `t3 thread start --wait --json . <prompt>`
+- Requires the T3 Code desktop app or `t3 serve` to be running, and the directory you run Ralph in must belong to a T3 Code project (`t3 project add .`)
+- Models use the `<provider>/<model>` format, where `<provider>` is a T3 Code provider instance id (for example `claudeAgent`); Ralph passes them as `--provider` and `--model`. Run `t3 thread configure <thread>` on an existing thread to see the ids it uses. Without a model, the project's default model is used
+- `t3 thread start --wait` prints the agent's reply only when the run finishes, so stuck detection (`stuckThresholdMs`) is skipped for T3 Code; `agentTimeoutMs` still applies
+- Stopping Ralph stops the `t3` CLI, not the thread on the T3 Code server; stop a run that is still going from T3 Code itself
+
 ## Timeout Configuration
 
 ### Agent Timeout

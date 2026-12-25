@@ -1,4 +1,4 @@
-import { VALID_AGENTS } from "./constants.ts";
+import { T3_PROVIDER_QUALIFIED_MODEL_PATTERN, VALID_AGENTS } from "./constants.ts";
 import type {
   ConfigValidationError,
   ConfigValidationResult,
@@ -243,6 +243,19 @@ export function validateConfig(config: unknown): ConfigValidationResult {
   }
 
   validateString(ralphConfig.model, "model", errors);
+
+  if (
+    ralphConfig.agent === "t3" &&
+    isString(ralphConfig.model) &&
+    !T3_PROVIDER_QUALIFIED_MODEL_PATTERN.test(ralphConfig.model)
+  ) {
+    errors.push({
+      field: "model",
+      message:
+        "must be '<provider>/<model>' for T3 Code, for example 'claudeAgent/claude-sonnet-4-5'",
+      value: ralphConfig.model,
+    });
+  }
 
   validatePositiveInteger(ralphConfig.maxRetries, "maxRetries", errors, true);
   validatePositiveInteger(ralphConfig.retryDelayMs, "retryDelayMs", errors);

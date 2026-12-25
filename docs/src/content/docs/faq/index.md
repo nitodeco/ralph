@@ -8,7 +8,7 @@ faq:
   - question: What is Ralph?
     answer: Ralph is a CLI tool for long-running PRD-driven development with AI coding agents. It orchestrates agents like Cursor CLI to work through tasks defined in a Product Requirements Document (PRD), with automatic retries, progress tracking, and GitHub integration.
   - question: Which AI agents does Ralph support?
-    answer: Ralph supports Cursor CLI (the most commonly used option), Claude Code (Anthropic's Claude Code CLI), Codex (OpenAI's Codex CLI), Antigravity (Google's Antigravity CLI), and OpenCode (the open source OpenCode CLI).
+    answer: Ralph supports Cursor CLI (the most commonly used option), Claude Code (Anthropic's Claude Code CLI), Codex (OpenAI's Codex CLI), Antigravity (Google's Antigravity CLI), OpenCode (the open source OpenCode CLI), and T3 Code (the `t3` CLI).
   - question: Is Ralph free?
     answer: Yes, Ralph itself is free and open source under the MIT license. However, you need a subscription to the AI agent you choose to use (e.g., Cursor Pro).
   - question: How do I install Ralph?
@@ -39,13 +39,14 @@ Think of Ralph as a supervisor for your AI coding agent. Instead of manually pro
 
 ### Which AI agents does Ralph support?
 
-Ralph supports five AI coding agents:
+Ralph supports six AI coding agents:
 
 - **Cursor CLI** — The most commonly used option, requires Cursor Pro subscription
 - **Claude Code** — Anthropic's Claude Code CLI
 - **Codex** — OpenAI's Codex CLI
 - **Antigravity** — Google's Antigravity CLI (`agy`)
 - **OpenCode** — The open source OpenCode CLI (`opencode`)
+- **T3 Code** — T3 Code threads, driven through the `t3` CLI
 
 You can switch between agents per-project or globally via configuration.
 
@@ -64,6 +65,7 @@ However, you need a subscription to the AI agent you choose:
 - OpenAI API access for Codex
 - A Google account signed in to Antigravity (`agy login`) for Antigravity
 - A provider configured in OpenCode (`opencode auth login`) for OpenCode
+- A running T3 Code app or server with at least one signed-in provider for T3 Code
 
 ### Does Ralph work offline?
 
@@ -127,7 +129,7 @@ See [Installation Guide](/docs/getting-started/installation/) for manual install
 **Required:**
 
 - macOS, Linux, or Windows (via WSL)
-- One of the supported AI agents (Cursor CLI, Claude Code, Codex, Antigravity, or OpenCode)
+- One of the supported AI agents (Cursor CLI, Claude Code, Codex, Antigravity, OpenCode, or T3 Code)
 - Git for version control
 
 **Optional:**
@@ -214,7 +216,7 @@ Ralph will:
 
 1. Ask you to describe what you want to build
 2. Generate a PRD with 5-15 tasks
-3. Let you choose your AI agent (Cursor, Claude, Codex, Antigravity, or OpenCode)
+3. Let you choose your AI agent (Cursor, Claude, Codex, Antigravity, OpenCode, or T3 Code)
 4. Save everything to `~/.ralph/projects/<project>/`
 
 ### How do I run Ralph?
@@ -587,7 +589,7 @@ echo '{"agent": "claude"}' > ~/.ralph/config.json
 echo '{"agent": "claude"}' > ~/.ralph/projects/<project>/config.json
 ```
 
-Supported agents: `cursor`, `claude`, `codex`, `agy`, `opencode`
+Supported agents: `cursor`, `claude`, `codex`, `agy`, `opencode`, `t3`
 
 ### How do I increase timeouts?
 
@@ -921,7 +923,7 @@ See [Troubleshooting Guide](/docs/troubleshooting/common-issues/) for more solut
 
 5. **Verify agent is accessible:**
    ```bash
-   which cursor  # or claude, codex, agy, opencode
+   which cursor  # or claude, codex, agy, opencode, t3
    ```
 
 ### What if I encounter a bug?

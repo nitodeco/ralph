@@ -42,6 +42,9 @@ which agy
 
 # For OpenCode
 which opencode
+
+# For T3 Code
+which t3
 ```
 
 If the command returns nothing, the agent isn't in your PATH.
@@ -53,6 +56,7 @@ If the command returns nothing, the agent isn't in your PATH.
 - [Codex CLI installation guide](https://github.com/openai/codex)
 - [Antigravity CLI installation guide](https://antigravity.google)
 - [OpenCode installation guide](https://opencode.ai/docs)
+- [T3 Code](https://t3.codes)
 
 3. **Add agent to PATH:**
 

@@ -13,6 +13,7 @@ import {
   CONFIG_DEFAULTS,
   DEFAULT_CONFIG,
   PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE,
+  T3_PROVIDER_QUALIFIED_MODEL_PATTERN,
 } from "./constants.ts";
 import type { AgentType, ConfigService, RalphConfig } from "./types.ts";
 import { isPartialRalphConfig } from "./validation.ts";
@@ -81,10 +82,32 @@ export function getProjectSettings(
   });
 }
 
+function getT3ModelArguments(model: string): string[] {
+  const [, providerInstanceId, modelSlug] = model.match(T3_PROVIDER_QUALIFIED_MODEL_PATTERN) ?? [];
+
+  if (!providerInstanceId || !modelSlug) {
+    return ["--model", model];
+  }
+
+  return ["--provider", providerInstanceId, "--model", modelSlug];
+}
+
+function getModelArguments(agentType: AgentType, model?: string): string[] {
+  if (!model) {
+    return [];
+  }
+
+  if (agentType === "t3") {
+    return getT3ModelArguments(model);
+  }
+
+  return ["--model", model];
+}
+
 export function getAgentCommand(agentType: AgentType, model?: string): string[] {
   return [
     ...AGENT_COMMANDS[agentType],
-    ...(model ? ["--model", model] : []),
+    ...getModelArguments(agentType, model),
     ...PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE[agentType],
   ];
 }
