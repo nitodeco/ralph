@@ -41,7 +41,7 @@ Output shows merged settings:
 
 ```json
 {
-  "agent": "cursor",
+  "agent": "grok",
   "maxRetries": 3,
   "retryDelayMs": 5000,
   "agentTimeoutMs": 1800000,
@@ -71,7 +71,7 @@ ralph setup
 
 This wizard walks you through:
 
-1. **Agent Selection** — Choose Cursor CLI, Claude Code, Codex, Antigravity, OpenCode, or T3 Code
+1. **Agent Selection** — Choose Grok Build, Claude Code, Codex, Antigravity, OpenCode, or T3 Code
 2. **Timeout Settings** — Configure iteration and stuck thresholds
 3. **Retry Behavior** — Set max retries and delays
 4. **Notifications** — Enable system notifications or webhooks
@@ -84,13 +84,13 @@ Choose which AI agent Ralph uses:
 
 ```json
 {
-  "agent": "cursor"
+  "agent": "grok"
 }
 ```
 
 | Value      | Description              | Command  |
 | ---------- | ------------------------ | -------- |
-| `"cursor"` | Cursor CLI (most common) | `cursor` |
+| `"grok"`   | Grok Build (formerly Cursor CLI, most common) | `grok` |
 | `"claude"` | Claude Code              | `claude` |
 | `"codex"`  | OpenAI Codex CLI         | `codex`  |
 | `"agy"`    | Google Antigravity CLI   | `agy`    |
@@ -106,8 +106,8 @@ Choose which AI agent Ralph uses:
 **Example:**
 
 ```bash
-# Global: Use Cursor by default
-echo '{"agent": "cursor"}' > ~/.ralph/config.json
+# Global: Use Grok Build by default
+echo '{"agent": "grok"}' > ~/.ralph/config.json
 
 # Project: Use Claude for this specific project
 echo '{"agent": "claude"}' > ~/.ralph/projects/my-project/config.json
@@ -333,7 +333,7 @@ Fast iterations, desktop notifications:
 
 ```json
 {
-  "agent": "cursor",
+  "agent": "grok",
   "maxRetries": 3,
   "retryDelayMs": 5000,
   "agentTimeoutMs": 1800000,
@@ -350,7 +350,7 @@ No notifications, strict timeouts:
 
 ```json
 {
-  "agent": "cursor",
+  "agent": "grok",
   "maxRetries": 2,
   "retryDelayMs": 2000,
   "agentTimeoutMs": 600000,
@@ -369,7 +369,7 @@ Extended timeouts, Slack notifications:
 
 ```json
 {
-  "agent": "cursor",
+  "agent": "grok",
   "maxRetries": 5,
   "retryDelayMs": 10000,
   "agentTimeoutMs": 3600000,
@@ -484,7 +484,7 @@ Don't over-configure initially. Use defaults and adjust based on experience:
 
 ```json
 {
-  "agent": "cursor"
+  "agent": "grok"
 }
 ```
 

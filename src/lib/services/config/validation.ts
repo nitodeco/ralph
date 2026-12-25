@@ -1,7 +1,13 @@
-import { T3_PROVIDER_QUALIFIED_MODEL_PATTERN, VALID_AGENTS } from "./constants.ts";
+import {
+  AGENT_TYPE_BY_LEGACY_AGENT_NAME,
+  T3_PROVIDER_QUALIFIED_MODEL_PATTERN,
+  VALID_AGENTS,
+} from "./constants.ts";
 import type {
+  AgentType,
   ConfigValidationError,
   ConfigValidationResult,
+  LegacyAgentName,
   MemoryConfig,
   NotificationConfig,
   RalphConfig,
@@ -15,6 +21,22 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
+function isLegacyAgentName(value: unknown): value is LegacyAgentName {
+  return isString(value) && Object.hasOwn(AGENT_TYPE_BY_LEGACY_AGENT_NAME, value);
+}
+
+function isAgentType(value: unknown): value is AgentType {
+  return VALID_AGENTS.some((agentType) => agentType === value);
+}
+
+export function getConfigWithMigratedAgent(config: unknown): unknown {
+  if (!isObject(config) || !isLegacyAgentName(config.agent)) {
+    return config;
+  }
+
+  return { ...config, agent: AGENT_TYPE_BY_LEGACY_AGENT_NAME[config.agent] };
+}
+
 export function isPartialRalphConfig(value: unknown): value is Partial<RalphConfig> {
   if (!isObject(value)) {
     return false;
@@ -22,10 +44,7 @@ export function isPartialRalphConfig(value: unknown): value is Partial<RalphConf
 
   const { agent, model } = value;
 
-  if (
-    agent !== undefined &&
-    (!isString(agent) || !VALID_AGENTS.includes(agent as RalphConfig["agent"]))
-  ) {
+  if (agent !== undefined && !isAgentType(agent)) {
     return false;
   }
 
@@ -236,7 +255,13 @@ export function validateConfig(config: unknown): ConfigValidationResult {
   if (ralphConfig.agent === undefined) {
     errors.push({
       field: "agent",
-      message: "is required. Choose either 'cursor' or 'claude'",
+      message: `is required. Choose one of: ${VALID_AGENTS.join(", ")}`,
+    });
+  } else if (isLegacyAgentName(ralphConfig.agent)) {
+    warnings.push({
+      field: "agent",
+      message: `'${ralphConfig.agent}' is deprecated, use '${AGENT_TYPE_BY_LEGACY_AGENT_NAME[ralphConfig.agent]}' instead`,
+      value: ralphConfig.agent,
     });
   } else {
     validateString(ralphConfig.agent, "agent", errors, VALID_AGENTS);

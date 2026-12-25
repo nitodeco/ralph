@@ -17,7 +17,7 @@ Before installing Ralph, ensure you have:
 ### Required
 
 - **One of these AI agents:**
-  - [Cursor CLI](https://docs.cursor.com/cli) (most common)
+  - [Grok Build](https://docs.x.ai/build/overview) (formerly Cursor CLI, most common)
   - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
   - [Codex CLI](https://github.com/openai/codex)
   - [Antigravity CLI](https://antigravity.google)
@@ -118,8 +118,8 @@ ralph version 0.14.5
 Ensure your chosen AI agent is installed and accessible:
 
 ```bash
-# For Cursor CLI
-which cursor
+# For Grok Build
+which grok
 
 # For Claude Code
 which claude
@@ -139,7 +139,7 @@ which t3
 
 Each command should return a path. If not, install the appropriate agent:
 
-- [Cursor CLI installation guide](https://docs.cursor.com/cli)
+- [Grok Build installation guide](https://docs.x.ai/build/overview)
 - [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code)
 - [Codex CLI installation guide](https://github.com/openai/codex)
 - [Antigravity CLI installation guide](https://antigravity.google)

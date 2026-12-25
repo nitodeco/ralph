@@ -57,7 +57,7 @@ Example:
 
 ```
 [2024-01-15T10:30:00Z] Session started
-[2024-01-15T10:30:01Z] Config: {"agent":"cursor","maxRetries":3}
+[2024-01-15T10:30:01Z] Config: {"agent":"grok","maxRetries":3}
 [2024-01-15T10:30:02Z] Starting iteration 1
 [2024-01-15T10:30:02Z] Task: Set up project scaffolding
 [2024-01-15T10:35:00Z] Iteration 1 completed successfully

@@ -143,7 +143,7 @@ function createMockProjectRegistryService(
 
 function createMockConfigService(overrides: Partial<ConfigService> = {}): ConfigService {
   const defaultConfig = {
-    agent: "cursor" as const,
+    agent: "grok" as const,
     agentTimeoutMs: 300_000,
     learningEnabled: true,
     maxDecompositionsPerTask: 3,

@@ -1,5 +1,6 @@
 import type {
   AgentType,
+  LegacyAgentName,
   BranchModeConfig,
   GitProviderConfig,
   RalphConfig,
@@ -7,7 +8,7 @@ import type {
 } from "./types.ts";
 
 export const DEFAULTS = {
-  agent: "cursor" as const,
+  agent: "grok" as const,
   agentTimeoutMs: 30 * 60 * 1000,
   enableGcHints: true,
   iterationDelayMs: 2000,
@@ -84,13 +85,17 @@ export const DEFAULT_CONFIG: RalphConfig = {
   retryDelayMs: DEFAULTS.retryDelayMs,
 };
 
-export const VALID_AGENTS: AgentType[] = ["cursor", "claude", "codex", "agy", "opencode", "t3"];
+export const VALID_AGENTS: AgentType[] = ["grok", "claude", "codex", "agy", "opencode", "t3"];
+
+export const AGENT_TYPE_BY_LEGACY_AGENT_NAME: Record<LegacyAgentName, AgentType> = {
+  cursor: "grok",
+};
 
 export const AGENT_DISPLAY_NAME_BY_AGENT_TYPE: Record<AgentType, string> = {
   agy: "Antigravity",
   claude: "Claude Code",
   codex: "Codex",
-  cursor: "Cursor",
+  grok: "Grok Build",
   opencode: "OpenCode",
   t3: "T3 Code",
 };
@@ -115,7 +120,7 @@ export const AGENT_COMMANDS: Record<AgentType, string[]> = {
     "--verbose",
   ],
   codex: ["codex", "exec", "--full-auto", "--json"],
-  cursor: ["agent", "-p", "--force", "--output-format", "stream-json", "--stream-partial-output"],
+  grok: ["grok", "--always-approve", "--output-format", "stream-json"],
   opencode: ["opencode", "run", "--format", "json", "--auto"],
   t3: ["t3", "thread", "start", "--wait", "--json"],
 };
@@ -124,7 +129,7 @@ export const PROMPT_FLAG_ARGUMENTS_BY_AGENT_TYPE: Record<AgentType, string[]> = 
   agy: ["--print"],
   claude: [],
   codex: [],
-  cursor: [],
+  grok: ["-p"],
   opencode: [],
   t3: ["."],
 };

@@ -98,7 +98,7 @@ describe("IterationCoordinator", () => {
 
       iterationCoordinator.setupIterationCallbacks({
         branchModeEnabled: false,
-        config: { agent: "cursor" },
+        config: { agent: "grok" },
         iterations: 10,
       });
 
@@ -110,7 +110,7 @@ describe("IterationCoordinator", () => {
 
       iterationCoordinator.setupIterationCallbacks({
         branchModeEnabled: false,
-        config: { agent: "cursor", maxRetries: 5 },
+        config: { agent: "grok", maxRetries: 5 },
         iterations: 10,
       });
 
@@ -140,7 +140,7 @@ describe("IterationCoordinator", () => {
     });
     coordinator.setupIterationCallbacks({
       branchModeEnabled: false,
-      config: { agent: "cursor" },
+      config: { agent: "grok" },
       iterations: 10,
     });
     expect(actions).toEqual(["stop", "stopped", reason]);

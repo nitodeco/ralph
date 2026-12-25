@@ -201,3 +201,26 @@ test("T3 Code runs detect the completion marker without being killed as stuck", 
     AGENT_COMMANDS.t3 = originalT3Command;
   }
 });
+
+test("Grok Build stream-json keeps assistant text and the final result and drops thinking deltas", () => {
+  expect(
+    parseStreamJsonLine(
+      '{"type":"system","subtype":"init","apiKeySource":"login","model":"grok-4.7","session_id":"fixture"}',
+    ),
+  ).toBeNull();
+  expect(
+    parseStreamJsonLine(
+      '{"type":"thinking","subtype":"delta","text":"plan","session_id":"fixture"}',
+    ),
+  ).toBeNull();
+  expect(
+    parseStreamJsonLine(
+      '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"OK"}]},"session_id":"fixture"}',
+    ),
+  ).toBe("OK");
+  expect(
+    parseStreamJsonLine(
+      '{"type":"result","subtype":"success","is_error":false,"result":"OK","session_id":"fixture"}',
+    ),
+  ).toBe("OK");
+});

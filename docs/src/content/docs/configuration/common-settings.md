@@ -16,21 +16,23 @@ The `agent` setting determines which AI coding agent Ralph orchestrates.
 
 ```json
 {
-  "agent": "cursor"
+  "agent": "grok"
 }
 ```
 
-### Cursor CLI
+### Grok Build (formerly Cursor CLI)
 
 ```json
 {
-  "agent": "cursor"
+  "agent": "grok"
 }
 ```
 
 - Most common choice
-- Requires [Cursor](https://cursor.sh/) to be installed
-- Agent runs as `cursor` command
+- Requires the [Grok Build CLI](https://docs.x.ai/build/overview) to be installed and signed in (`grok login`)
+- Agent runs as `grok --always-approve --output-format stream-json -p <prompt>`
+- Run `grok models` to see the model IDs you can set as `model`
+- Configs that still use `"agent": "cursor"` keep working: Ralph treats `cursor` as an alias for `grok` and rewrites the config file to `"grok"` the next time it loads it
 
 ### Claude Code
 

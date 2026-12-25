@@ -148,7 +148,7 @@ export function useDryRun(
             ...prev,
             logs: [
               ...prev.logs,
-              `  → Agent (${config?.agent ?? "cursor"}) would execute with prompt`,
+              `  → Agent (${config?.agent ?? "grok"}) would execute with prompt`,
               `  → Steps: ${nextTask.steps.length} defined`,
             ],
           }));

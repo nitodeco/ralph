@@ -388,7 +388,7 @@ describe("BranchModeManager", () => {
         branchPrefix: "feature",
         enabled: true,
       });
-      branchModeManager.setRalphConfig({ agent: "cursor" });
+      branchModeManager.setRalphConfig({ agent: "grok" });
       branchModeManager.initialize();
       branchModeManager.createTaskBranch("Test Task", 0);
 
@@ -437,7 +437,7 @@ describe("BranchModeManager", () => {
       const branchModeManager = createBranchModeManager();
 
       branchModeManager.setRalphConfig({
-        agent: "cursor",
+        agent: "grok",
         logFilePath: "/tmp/test.log",
       });
 

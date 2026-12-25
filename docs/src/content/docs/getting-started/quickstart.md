@@ -15,7 +15,7 @@ This guide walks you through creating your first PRD and running an automated de
 Before starting, ensure you have:
 
 - Ralph installed ([Installation guide](/docs/getting-started/installation/))
-- An AI agent (Cursor CLI, Claude Code, Codex, Antigravity, OpenCode, or T3 Code) installed and in your PATH
+- An AI agent (Grok Build, Claude Code, Codex, Antigravity, OpenCode, or T3 Code) installed and in your PATH
 - A project directory (can be empty or existing)
 
 ## Step 1: Initialize Ralph
@@ -46,7 +46,7 @@ Next, Ralph asks which AI agent to use:
 
 ```
 ? Select your AI agent:
-  ❯ Cursor CLI
+  ❯ Grok Build
     Claude Code
     Codex
     Antigravity
@@ -297,13 +297,13 @@ ralph status
 ### Agent Not Found
 
 ```
-Error: cursor: command not found
+Error: grok: command not found
 ```
 
 **Solution:** Ensure your AI agent is installed and in your PATH:
 
 ```bash
-which cursor  # Should return a path
+which grok  # Should return a path
 ```
 
 If not found, install the agent first.

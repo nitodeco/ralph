@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -24,18 +24,22 @@ function runCli(...args: string[]) {
       [process.execPath, join(import.meta.dir, "../index.tsx"), ...args],
       { cwd: home, env: { ...process.env, HOME: home } },
     );
-    return { output: stdout.toString(), exitCode };
+    const persistedConfig: unknown = JSON.parse(
+      readFileSync(join(home, ".ralph", "config.json"), "utf8"),
+    );
+    return { output: stdout.toString(), exitCode, persistedConfig };
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 }
 
 test("piped JSON configuration excludes credentials and webhook validation values", () => {
-  const { output, exitCode } = runCli("config", "--json");
+  const { output, exitCode, persistedConfig } = runCli("config", "--json");
   expect(exitCode).toBe(0);
+  expect(persistedConfig).toMatchObject({ agent: "grok" });
   expect(output).not.toContain("fixture-");
   expect(JSON.parse(output)).toMatchObject({
-    effective: { agent: "cursor" },
+    effective: { agent: "grok" },
     validation: { valid: false },
   });
 });

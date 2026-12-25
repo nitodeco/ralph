@@ -16,7 +16,7 @@ import {
   T3_PROVIDER_QUALIFIED_MODEL_PATTERN,
 } from "./constants.ts";
 import type { AgentType, ConfigService, RalphConfig } from "./types.ts";
-import { isPartialRalphConfig } from "./validation.ts";
+import { getConfigWithMigratedAgent, isPartialRalphConfig } from "./validation.ts";
 
 function getResolvedLogFilePath(maybeLogFilePath: string | undefined): string | undefined {
   if (maybeLogFilePath === undefined) {
@@ -112,6 +112,14 @@ export function getAgentCommand(agentType: AgentType, model?: string): string[] 
   ];
 }
 
+function persistMigratedConfig(path: string, migratedConfig: unknown): void {
+  try {
+    writeFileIdempotent(path, JSON.stringify(migratedConfig, null, 2));
+  } catch {
+    // The migrated config is still used in memory when the file is read-only.
+  }
+}
+
 function readConfig<Result>(
   path: string,
   transform: (config: Partial<RalphConfig>) => Result,
@@ -122,8 +130,13 @@ function readConfig<Result>(
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+    const migrated = getConfigWithMigratedAgent(parsed);
 
-    return isPartialRalphConfig(parsed) ? transform(parsed) : null;
+    if (migrated !== parsed) {
+      persistMigratedConfig(path, migrated);
+    }
+
+    return isPartialRalphConfig(migrated) ? transform(migrated) : null;
   } catch {
     return null;
   }

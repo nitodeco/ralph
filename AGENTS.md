@@ -4,7 +4,7 @@ This file provides guidance to coding agents working with code in this repositor
 
 ## Project Overview
 
-Ralph is a CLI tool for long-running PRD-driven development with AI coding agents (Cursor, Claude Code, or Codex). It orchestrates AI agent sessions that work through tasks defined in a PRD (Product Requirements Document) file, with features like automatic retries, task decomposition, verification, and session memory.
+Ralph is a CLI tool for long-running PRD-driven development with AI coding agents (Grok Build, Claude Code, or Codex). It orchestrates AI agent sessions that work through tasks defined in a PRD (Product Requirements Document) file, with features like automatic retries, task decomposition, verification, and session memory.
 
 ## Commands
 
@@ -67,8 +67,8 @@ The orchestrator is now a service composed of several specialized managers:
 
 ### Agent Execution
 
-- `src/lib/agent.ts` - `AgentRunner` class handles spawning the agent process (Cursor CLI), streaming output, timeout/stuck detection, retry logic with context injection
-- `src/lib/agent-stream.ts` - Parses JSON streaming output from Cursor CLI
+- `src/lib/agent.ts` - `AgentRunner` class handles spawning the agent process (Grok Build CLI), streaming output, timeout/stuck detection, retry logic with context injection
+- `src/lib/agent-stream.ts` - Parses JSON streaming output from the agent CLIs
 - `src/lib/services/AgentProcessManager.ts` - Singleton managing the active agent subprocess
 
 ### Service Layer (Dependency Injection)
