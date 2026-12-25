@@ -36,7 +36,7 @@ function createMockIterationLog(
       exitCode: 0,
       outputLength: 1000,
       retryCount: 0,
-      type: "cursor",
+      type: "grok",
     },
     completedAt: new Date().toISOString(),
     durationMs: 6000,
@@ -139,7 +139,7 @@ describe("TechnicalDebtHandler", () => {
               },
             ],
             retryCount: 3,
-            type: "cursor",
+            type: "grok",
           },
         }),
       ];
@@ -166,7 +166,7 @@ describe("TechnicalDebtHandler", () => {
             exitCode: 0,
             outputLength: 1000,
             retryCount: 2,
-            type: "cursor",
+            type: "grok",
           },
         }),
         createMockIterationLog(2, {
@@ -174,7 +174,7 @@ describe("TechnicalDebtHandler", () => {
             exitCode: 0,
             outputLength: 1000,
             retryCount: 2,
-            type: "cursor",
+            type: "grok",
           },
         }),
       ];
@@ -353,7 +353,7 @@ describe("TechnicalDebtHandler", () => {
             exitCode: 0,
             outputLength: 1000,
             retryCount: 2,
-            type: "cursor",
+            type: "grok",
           },
         }),
       ];
@@ -386,7 +386,7 @@ describe("TechnicalDebtHandler", () => {
               },
             ],
             retryCount: 3,
-            type: "cursor",
+            type: "grok",
           },
         }),
       ];

@@ -9,6 +9,7 @@ import {
   getConfigSummary,
   validateConfig,
 } from "@/lib/services/index.ts";
+import { getConfigWithMigratedAgent } from "@/lib/services/config/validation.ts";
 import type { RalphConfig } from "@/types.ts";
 
 describe("validateConfig", () => {
@@ -49,11 +50,22 @@ describe("validateConfig", () => {
     expect(result.errors.some((error) => error.field === "agent")).toBe(true);
   });
 
-  test("validates valid cursor agent config", () => {
-    const result = validateConfig({ agent: "cursor" });
+  test("validates valid grok agent config", () => {
+    const result = validateConfig({ agent: "grok" });
 
     expect(result.valid).toBe(true);
     expect(result.errors).toHaveLength(0);
+  });
+
+  test("accepts the legacy cursor agent with a deprecation warning", () => {
+    const result = validateConfig({ agent: "cursor" });
+
+    expect(result.valid).toBe(true);
+    expect(result.warnings).toContainEqual({
+      field: "agent",
+      message: "'cursor' is deprecated, use 'grok' instead",
+      value: "cursor",
+    });
   });
 
   test("validates valid agy agent config", () => {
@@ -92,65 +104,65 @@ describe("validateConfig", () => {
   });
 
   test("validates optional model as string", () => {
-    const validConfig = validateConfig({ agent: "cursor", model: "gpt-5" });
+    const validConfig = validateConfig({ agent: "grok", model: "gpt-5" });
 
     expect(validConfig.valid).toBe(true);
 
-    const invalidConfig = validateConfig({ agent: "cursor", model: 123 });
+    const invalidConfig = validateConfig({ agent: "grok", model: 123 });
 
     expect(invalidConfig.valid).toBe(false);
     expect(invalidConfig.errors.some((error) => error.field === "model")).toBe(true);
   });
 
   test("validates maxRetries as non-negative integer", () => {
-    const validZero = validateConfig({ agent: "cursor", maxRetries: 0 });
+    const validZero = validateConfig({ agent: "grok", maxRetries: 0 });
 
     expect(validZero.valid).toBe(true);
 
-    const validPositive = validateConfig({ agent: "cursor", maxRetries: 5 });
+    const validPositive = validateConfig({ agent: "grok", maxRetries: 5 });
 
     expect(validPositive.valid).toBe(true);
 
-    const invalidNegative = validateConfig({ agent: "cursor", maxRetries: -1 });
+    const invalidNegative = validateConfig({ agent: "grok", maxRetries: -1 });
 
     expect(invalidNegative.valid).toBe(false);
 
-    const invalidFloat = validateConfig({ agent: "cursor", maxRetries: 3.5 });
+    const invalidFloat = validateConfig({ agent: "grok", maxRetries: 3.5 });
 
     expect(invalidFloat.valid).toBe(false);
 
-    const invalidString = validateConfig({ agent: "cursor", maxRetries: "3" });
+    const invalidString = validateConfig({ agent: "grok", maxRetries: "3" });
 
     expect(invalidString.valid).toBe(false);
   });
 
   test("validates retryDelayMs as positive integer", () => {
-    const valid = validateConfig({ agent: "cursor", retryDelayMs: 5000 });
+    const valid = validateConfig({ agent: "grok", retryDelayMs: 5000 });
 
     expect(valid.valid).toBe(true);
 
-    const invalidZero = validateConfig({ agent: "cursor", retryDelayMs: 0 });
+    const invalidZero = validateConfig({ agent: "grok", retryDelayMs: 0 });
 
     expect(invalidZero.valid).toBe(false);
 
-    const invalidNegative = validateConfig({ agent: "cursor", retryDelayMs: -1000 });
+    const invalidNegative = validateConfig({ agent: "grok", retryDelayMs: -1000 });
 
     expect(invalidNegative.valid).toBe(false);
   });
 
   test("validates agentTimeoutMs allows zero (disabled)", () => {
-    const validZero = validateConfig({ agent: "cursor", agentTimeoutMs: 0 });
+    const validZero = validateConfig({ agent: "grok", agentTimeoutMs: 0 });
 
     expect(validZero.valid).toBe(true);
 
-    const validPositive = validateConfig({ agent: "cursor", agentTimeoutMs: 60_000 });
+    const validPositive = validateConfig({ agent: "grok", agentTimeoutMs: 60_000 });
 
     expect(validPositive.valid).toBe(true);
   });
 
   test("validates notifications config", () => {
     const validNotifications = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       notifications: {
         systemNotification: true,
         webhookUrl: "https://example.com/webhook",
@@ -160,7 +172,7 @@ describe("validateConfig", () => {
     expect(validNotifications.valid).toBe(true);
 
     const invalidWebhookUrl = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       notifications: {
         webhookUrl: "not-a-url",
       },
@@ -169,7 +181,7 @@ describe("validateConfig", () => {
     expect(invalidWebhookUrl.valid).toBe(false);
 
     const invalidProtocol = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       notifications: {
         webhookUrl: "ftp://example.com",
       },
@@ -180,7 +192,7 @@ describe("validateConfig", () => {
 
   test("validates memory config", () => {
     const validMemory = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       memory: {
         enableGarbageCollectionHints: true,
         maxOutputBufferBytes: 1_048_576,
@@ -191,7 +203,7 @@ describe("validateConfig", () => {
     expect(validMemory.valid).toBe(true);
 
     const invalidBuffer = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       memory: {
         maxOutputBufferBytes: -100,
       },
@@ -202,7 +214,7 @@ describe("validateConfig", () => {
 
   test("adds warning when stuckThresholdMs >= agentTimeoutMs", () => {
     const result = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       agentTimeoutMs: 30_000,
       stuckThresholdMs: 60_000,
     });
@@ -213,7 +225,7 @@ describe("validateConfig", () => {
 
   test("adds warning when maxRetries is very high", () => {
     const result = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       maxRetries: 15,
     });
 
@@ -223,7 +235,7 @@ describe("validateConfig", () => {
 
   test("adds warning when retryDelayMs is very low", () => {
     const result = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       retryDelayMs: 500,
     });
 
@@ -233,7 +245,7 @@ describe("validateConfig", () => {
 
   test("adds warning when agentTimeoutMs is less than 1 minute", () => {
     const result = validateConfig({
-      agent: "cursor",
+      agent: "grok",
       agentTimeoutMs: 30_000,
     });
 
@@ -371,12 +383,12 @@ describe("formatValidationErrors", () => {
 describe("getConfigSummary", () => {
   test("generates summary for minimal config", () => {
     const config: RalphConfig = {
-      agent: "cursor",
+      agent: "grok",
     };
     const summary = getConfigSummary(config);
 
     expect(summary).toContain("Agent Settings:");
-    expect(summary).toContain("cursor");
+    expect(summary).toContain("grok");
     expect(summary).toContain("Model:              default");
     expect(summary).toContain("Retry Settings:");
     expect(summary).toContain("Timeout Settings:");
@@ -397,7 +409,7 @@ describe("getConfigSummary", () => {
 
   test("shows disabled timeouts correctly", () => {
     const config: RalphConfig = {
-      agent: "cursor",
+      agent: "grok",
       agentTimeoutMs: 0,
       stuckThresholdMs: 0,
     };
@@ -409,7 +421,7 @@ describe("getConfigSummary", () => {
 
   test("formats time values correctly", () => {
     const config: RalphConfig = {
-      agent: "cursor",
+      agent: "grok",
       agentTimeoutMs: 600_000,
       retryDelayMs: 5000,
     };
@@ -420,7 +432,35 @@ describe("getConfigSummary", () => {
   });
 });
 
+describe("getConfigWithMigratedAgent", () => {
+  test("migrates the legacy cursor agent to grok and keeps other settings", () => {
+    expect(getConfigWithMigratedAgent({ agent: "cursor", model: "composer-2.5" })).toEqual({
+      agent: "grok",
+      model: "composer-2.5",
+    });
+  });
+
+  test("returns configs without a legacy agent unchanged", () => {
+    const config = { agent: "claude" };
+
+    expect(getConfigWithMigratedAgent(config)).toBe(config);
+    expect(getConfigWithMigratedAgent(null)).toBeNull();
+  });
+});
+
 describe("getAgentCommand", () => {
+  test("runs the grok CLI headlessly with the prompt flag last", () => {
+    expect(getAgentCommand("grok", "grok-4.7")).toEqual([
+      "grok",
+      "--always-approve",
+      "--output-format",
+      "stream-json",
+      "--model",
+      "grok-4.7",
+      "-p",
+    ]);
+  });
+
   test("places the model before the agy print flag so the prompt follows it", () => {
     expect(getAgentCommand("agy", "gemini-4-neon-high")).toEqual([
       "agy",

@@ -6,11 +6,11 @@ sidebar:
   label: FAQ
 faq:
   - question: What is Ralph?
-    answer: Ralph is a CLI tool for long-running PRD-driven development with AI coding agents. It orchestrates agents like Cursor CLI to work through tasks defined in a Product Requirements Document (PRD), with automatic retries, progress tracking, and GitHub integration.
+    answer: Ralph is a CLI tool for long-running PRD-driven development with AI coding agents. It orchestrates agents like Grok Build to work through tasks defined in a Product Requirements Document (PRD), with automatic retries, progress tracking, and GitHub integration.
   - question: Which AI agents does Ralph support?
-    answer: Ralph supports Cursor CLI (the most commonly used option), Claude Code (Anthropic's Claude Code CLI), Codex (OpenAI's Codex CLI), Antigravity (Google's Antigravity CLI), OpenCode (the open source OpenCode CLI), and T3 Code (the `t3` CLI).
+    answer: Ralph supports Grok Build (the `grok` CLI, formerly Cursor CLI), Claude Code (Anthropic's Claude Code CLI), Codex (OpenAI's Codex CLI), Antigravity (Google's Antigravity CLI), OpenCode (the open source OpenCode CLI), and T3 Code (the `t3` CLI).
   - question: Is Ralph free?
-    answer: Yes, Ralph itself is free and open source under the MIT license. However, you need a subscription to the AI agent you choose to use (e.g., Cursor Pro).
+    answer: Yes, Ralph itself is free and open source under the MIT license. However, you need a subscription to the AI agent you choose to use (e.g., a Grok Build subscription).
   - question: How do I install Ralph?
     answer: "The easiest way is the install script: curl -fsSL https://raw.githubusercontent.com/nitodeco/ralph/main/scripts/install.sh | bash"
   - question: What are the system requirements?
@@ -41,7 +41,7 @@ Think of Ralph as a supervisor for your AI coding agent. Instead of manually pro
 
 Ralph supports six AI coding agents:
 
-- **Cursor CLI** — The most commonly used option, requires Cursor Pro subscription
+- **Grok Build** (formerly Cursor CLI) — The most commonly used option, requires a Grok Build (formerly Cursor) subscription
 - **Claude Code** — Anthropic's Claude Code CLI
 - **Codex** — OpenAI's Codex CLI
 - **Antigravity** — Google's Antigravity CLI (`agy`)
@@ -60,7 +60,7 @@ Yes, Ralph itself is free and open source under the MIT license. You can:
 
 However, you need a subscription to the AI agent you choose:
 
-- Cursor Pro for Cursor CLI
+- A Grok Build (formerly Cursor) subscription for Grok Build
 - Claude API access for Claude Code
 - OpenAI API access for Codex
 - A Google account signed in to Antigravity (`agy login`) for Antigravity
@@ -129,7 +129,7 @@ See [Installation Guide](/docs/getting-started/installation/) for manual install
 **Required:**
 
 - macOS, Linux, or Windows (via WSL)
-- One of the supported AI agents (Cursor CLI, Claude Code, Codex, Antigravity, OpenCode, or T3 Code)
+- One of the supported AI agents (Grok Build, Claude Code, Codex, Antigravity, OpenCode, or T3 Code)
 - Git for version control
 
 **Optional:**
@@ -216,7 +216,7 @@ Ralph will:
 
 1. Ask you to describe what you want to build
 2. Generate a PRD with 5-15 tasks
-3. Let you choose your AI agent (Cursor, Claude, Codex, Antigravity, OpenCode, or T3 Code)
+3. Let you choose your AI agent (Grok Build, Claude, Codex, Antigravity, OpenCode, or T3 Code)
 4. Save everything to `~/.ralph/projects/<project>/`
 
 ### How do I run Ralph?
@@ -589,7 +589,7 @@ echo '{"agent": "claude"}' > ~/.ralph/config.json
 echo '{"agent": "claude"}' > ~/.ralph/projects/<project>/config.json
 ```
 
-Supported agents: `cursor`, `claude`, `codex`, `agy`, `opencode`, `t3`
+Supported agents: `grok`, `claude`, `codex`, `agy`, `opencode`, `t3`
 
 ### How do I increase timeouts?
 
@@ -668,7 +668,7 @@ Yes, project config overrides global config:
 ```bash
 cat > ~/.ralph/config.json << EOF
 {
-  "agent": "cursor",
+  "agent": "grok",
   "agentTimeoutMs": 1800000
 }
 EOF
@@ -860,7 +860,7 @@ This clears stored credentials. You can reconnect anytime with `ralph auth login
 2. **Check agent process:**
 
    ```bash
-   ps aux | grep cursor
+   ps aux | grep grok
    ```
 
 3. **Kill if hung:**
@@ -923,7 +923,7 @@ See [Troubleshooting Guide](/docs/troubleshooting/common-issues/) for more solut
 
 5. **Verify agent is accessible:**
    ```bash
-   which cursor  # or claude, codex, agy, opencode, t3
+   which grok  # or claude, codex, agy, opencode, t3
    ```
 
 ### What if I encounter a bug?
@@ -1061,7 +1061,7 @@ FROM oven/bun:latest
 RUN curl -fsSL https://raw.githubusercontent.com/nitodeco/ralph/main/scripts/install.sh | bash
 
 # Install your AI agent
-RUN curl -fsSL https://cursor.sh/install | bash
+RUN curl -fsSL https://x.ai/cli/install.sh | bash
 
 # Set working directory
 WORKDIR /app

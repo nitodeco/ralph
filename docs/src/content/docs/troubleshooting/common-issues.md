@@ -17,8 +17,8 @@ This page covers frequently encountered issues and their solutions. For each pro
 **Symptoms:**
 
 ```
-Error: cursor: command not found
-Error: spawn cursor ENOENT
+Error: grok: command not found
+Error: spawn grok ENOENT
 ```
 
 **Cause:** The AI agent CLI is not installed or not in your PATH.
@@ -28,8 +28,8 @@ Error: spawn cursor ENOENT
 1. **Verify agent installation:**
 
 ```bash
-# For Cursor CLI
-which cursor
+# For Grok Build
+which grok
 
 # For Claude Code
 which claude
@@ -51,7 +51,7 @@ If the command returns nothing, the agent isn't in your PATH.
 
 2. **Install the agent:**
 
-- [Cursor CLI installation guide](https://docs.cursor.com/cli)
+- [Grok Build installation guide](https://docs.x.ai/build/overview)
 - [Claude Code installation guide](https://docs.anthropic.com/en/docs/claude-code)
 - [Codex CLI installation guide](https://github.com/openai/codex)
 - [Antigravity CLI installation guide](https://antigravity.google)
@@ -179,7 +179,7 @@ Some agents work better for certain tasks:
 
 ```bash
 # Find agent process
-ps aux | grep cursor
+ps aux | grep grok
 
 # If hung, kill it
 kill -9 <pid>
@@ -194,7 +194,7 @@ kill -9 <pid>
 ping -c 3 google.com
 
 # Check if agent API is reachable
-curl -I https://api.cursor.sh
+curl -I https://x.ai
 ```
 
 4. **Review logs for clues:**
@@ -814,22 +814,22 @@ If `jq` reports an error, fix the JSON syntax.
 ```json
 // Bad: Trailing comma
 {
-  "agent": "cursor",
+  "agent": "grok",
 }
 
 // Good: No trailing comma
 {
-  "agent": "cursor"
+  "agent": "grok"
 }
 
 // Bad: Single quotes
 {
-  'agent': 'cursor'
+  'agent': 'grok'
 }
 
 // Good: Double quotes
 {
-  "agent": "cursor"
+  "agent": "grok"
 }
 ```
 
@@ -837,7 +837,7 @@ If `jq` reports an error, fix the JSON syntax.
 
 ```bash
 mv ~/.ralph/config.json ~/.ralph/config.json.backup
-echo '{"agent": "cursor"}' > ~/.ralph/config.json
+echo '{"agent": "grok"}' > ~/.ralph/config.json
 ```
 
 4. **Verify configuration:**

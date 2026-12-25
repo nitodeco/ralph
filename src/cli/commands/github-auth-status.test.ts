@@ -22,7 +22,7 @@ test.each([
   { method: "pat", github: { token: "abcd-fixture-pat-wxyz" } },
   { method: null, github: {} },
 ])("status only reports credential presence for $method", ({ method, github }) => {
-  bootstrapTestServices({ config: { get: () => ({ agent: "cursor", gitProvider: { github } }) } });
+  bootstrapTestServices({ config: { get: () => ({ agent: "grok", gitProvider: { github } }) } });
   const log = spyOn(console, "log").mockImplementation(() => {});
 
   for (const print of [printAuthStatus, printGitHubConfig]) {

@@ -78,7 +78,7 @@ describe("runAgentWithPrompt", () => {
 
     const outputChunks: string[] = [];
     const runResult = runAgentWithPrompt({
-      agentType: "cursor",
+      agentType: "grok",
       onOutput: (outputChunk) => outputChunks.push(outputChunk),
       prompt: "Test prompt",
     });
@@ -98,7 +98,7 @@ describe("runAgentWithPrompt", () => {
     (Bun as { spawn: typeof Bun.spawn }).spawn = () => mockController.process as never;
 
     const runResult = runAgentWithPrompt({
-      agentType: "cursor",
+      agentType: "grok",
       prompt: "Test prompt",
     });
 

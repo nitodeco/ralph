@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { ownedChildren } from "@/lib/application-lifecycle.ts";
 import { discoverCodexModels } from "./codex-model-discovery.ts";
 import type { AgentType } from "./config/types.ts";
@@ -17,6 +18,7 @@ const EXCLUDED_MODEL_TOKENS = new Set([
   "available",
   "preview",
   "cursor",
+  "grok",
   "claude",
   "codex",
   "agy",
@@ -60,7 +62,7 @@ interface CacheEntry {
 const modelCatalogCache = new Map<AgentType, CacheEntry>();
 
 const CURRENT_MODEL_CACHE_TTL_MS = 60_000;
-const CURRENT_MODEL_PATTERN = /^Model\s*:\s*(.+)$/m;
+const GROK_MODEL_LINE_PATTERN = /^[-*]\s+(\S+)(\s+\(default\))?$/;
 
 interface CurrentModelCacheEntry {
   model: string;
@@ -81,29 +83,6 @@ export async function getCurrentModelFromAgent(agentType: AgentType): Promise<st
     return cachedEntry.model;
   }
 
-  if (agentType === "cursor") {
-    try {
-      const commandResult = await executeCommand(["agent", "about"]);
-
-      if (commandResult.exitCode !== 0) {
-        return undefined;
-      }
-
-      const match = commandResult.stdout.match(CURRENT_MODEL_PATTERN);
-      const model = match?.[1]?.trim();
-
-      if (!model) {
-        return undefined;
-      }
-
-      currentModelCache.set(agentType, { model, fetchedAt: now });
-
-      return model;
-    } catch {
-      return undefined;
-    }
-  }
-
   const modelCatalogResult = await getModelsForAgent(agentType);
 
   if (!modelCatalogResult.success || !modelCatalogResult.catalog) {
@@ -122,12 +101,7 @@ export async function getCurrentModelFromAgent(agentType: AgentType): Promise<st
 }
 
 const MODEL_DISCOVERY_COMMANDS: Record<AgentType, string[][]> = {
-  cursor: [
-    ["agent", "models", "--json"],
-    ["agent", "models"],
-    ["agent", "model", "list", "--json"],
-    ["agent", "model", "list"],
-  ],
+  grok: [["grok", "models"]],
   agy: [["agy", "models"]],
   opencode: [["opencode", "models"]],
   t3: [],
@@ -242,6 +216,29 @@ function extractModelsFromTextOutput(outputText: string): string[] {
   }
 
   return uniqueModels(modelCandidates);
+}
+
+function parseGrokModelsFromOutput(outputText: string): string[] {
+  const modelEntries = outputText
+    .replaceAll(ANSI_ESCAPE_PATTERN, "")
+    .split("\n")
+    .flatMap((outputLine) => {
+      const [, maybeModelIdentifier, maybeDefaultMarker] =
+        outputLine.trim().match(GROK_MODEL_LINE_PATTERN) ?? [];
+
+      if (!maybeModelIdentifier || !isLikelyModelIdentifier(maybeModelIdentifier)) {
+        return [];
+      }
+
+      return [{ isDefault: maybeDefaultMarker !== undefined, model: maybeModelIdentifier }];
+    });
+
+  return uniqueModels([
+    ...modelEntries
+      .filter((modelEntry) => modelEntry.isDefault)
+      .map((modelEntry) => modelEntry.model),
+    ...modelEntries.map((modelEntry) => modelEntry.model),
+  ]);
 }
 
 function parseProviderQualifiedModelsFromOutput(outputText: string): string[] {
@@ -414,10 +411,10 @@ export async function getModelsForAgent(
 
     try {
       const commandResult = await commandExecutor(commandArguments);
-      const parsedModels =
-        agentType === "opencode"
-          ? parseProviderQualifiedModelsFromOutput(commandResult.stdout)
-          : parseModelsFromOutput(commandResult.stdout);
+      const parsedModels = match(agentType)
+        .with("opencode", () => parseProviderQualifiedModelsFromOutput(commandResult.stdout))
+        .with("grok", () => parseGrokModelsFromOutput(commandResult.stdout))
+        .otherwise(() => parseModelsFromOutput(commandResult.stdout));
 
       if (parsedModels.length > 0) {
         const uniqueParsedModels = uniqueModels(parsedModels);

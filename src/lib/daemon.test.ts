@@ -85,7 +85,7 @@ test.each([
       }),
     );
     writeFileSync(
-      join(home, "agent"),
+      join(home, "grok"),
       `#!/bin/sh\necho ran >> "$HOME/started"\necho '${agentExit === 0 ? "<promise>COMPLETE</promise>" : "failure"}'\nexit ${agentExit}\n`,
       { mode: 0o755 },
     );

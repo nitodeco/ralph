@@ -56,7 +56,7 @@ describe("HandlerCoordinator", () => {
       expect(() => {
         handlerCoordinator.initialize(
           {
-            config: { agent: "cursor" },
+            config: { agent: "grok" },
             skipVerification: false,
           },
           createMockCallbacks(),
@@ -69,7 +69,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -78,7 +78,7 @@ describe("HandlerCoordinator", () => {
       expect(() => {
         handlerCoordinator.initialize(
           {
-            config: { agent: "cursor" },
+            config: { agent: "grok" },
             skipVerification: true,
           },
           createMockCallbacks(),
@@ -99,7 +99,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -123,7 +123,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -141,7 +141,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -161,7 +161,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -175,7 +175,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -189,7 +189,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -211,7 +211,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: true,
         },
         createMockCallbacks(),
@@ -238,7 +238,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -260,7 +260,7 @@ describe("HandlerCoordinator", () => {
 
       handlerCoordinator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: false,
         },
         createMockCallbacks(),
@@ -286,7 +286,7 @@ describe("HandlerCoordinator", () => {
 
       coordinator1.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: true,
         },
         {
@@ -299,7 +299,7 @@ describe("HandlerCoordinator", () => {
 
       coordinator2.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           skipVerification: true,
         },
         {
@@ -332,7 +332,7 @@ describe("HandlerCoordinator", () => {
       handlerCoordinator.initialize(
         {
           config: {
-            agent: "cursor",
+            agent: "grok",
             verification: { enabled: true, failOnWarning: false },
           },
           skipVerification: true,

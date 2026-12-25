@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: Get started with Ralph, the CLI tool that orchestrates AI coding agents like Cursor, Claude Code, Codex, Antigravity, OpenCode, and T3 Code for autonomous PRD-driven development with retries and progress tracking.
+description: Get started with Ralph, the CLI tool that orchestrates AI coding agents like Grok Build, Claude Code, Codex, Antigravity, OpenCode, and T3 Code for autonomous PRD-driven development with retries and progress tracking.
 sidebar:
   order: 1
   label: Introduction
@@ -12,7 +12,7 @@ Ralph is a CLI tool that orchestrates AI coding agents to work through Product R
 
 ## What is Ralph?
 
-Ralph acts as an orchestration layer between you and AI coding agents like Cursor CLI, Claude Code, Codex, Antigravity, OpenCode, or T3 Code. Instead of manually prompting your agent repeatedly, Ralph automates the entire development workflow.
+Ralph acts as an orchestration layer between you and AI coding agents like Grok Build, Claude Code, Codex, Antigravity, OpenCode, or T3 Code. Instead of manually prompting your agent repeatedly, Ralph automates the entire development workflow.
 
 ### How It Works
 
@@ -29,10 +29,10 @@ Instead of this manual workflow:
 
 ```bash
 # You manually prompt the agent
-cursor "Implement user authentication"
+grok "Implement user authentication"
 # Wait and watch...
 # Agent gets stuck, you intervene
-cursor "Fix the authentication bug"
+grok "Fix the authentication bug"
 # Repeat dozens of times...
 ```
 

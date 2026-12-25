@@ -174,7 +174,7 @@ describe("SessionManager", () => {
         getIterationStoreState: () => ({ current: 0 }),
       });
 
-      sessionManager.setConfig({ agent: "cursor" });
+      sessionManager.setConfig({ agent: "grok" });
 
       const result = sessionManager.startSession(createServiceTestPrd(), 5);
 

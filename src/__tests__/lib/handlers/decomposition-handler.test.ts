@@ -55,7 +55,7 @@ describe("DecompositionHandler", () => {
     writePrdFile(prd);
 
     const config: RalphConfig = {
-      agent: "cursor",
+      agent: "grok",
       maxDecompositionsPerTask: 1,
     };
 

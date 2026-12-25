@@ -239,7 +239,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("initialization", () => {
     test("initializes with parallel execution disabled by default", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -257,7 +257,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("initializes with parallel execution enabled", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -278,7 +278,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("parallel execution initialization", () => {
     test("validates dependencies and computes parallel groups", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -314,7 +314,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("fails validation for cyclic dependencies", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -356,7 +356,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("skips initialization when parallel mode is disabled", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -382,7 +382,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("parallel group management", () => {
     test("starts next parallel group and returns tasks", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -425,7 +425,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("returns false when no more groups available", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -456,7 +456,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("task completion tracking", () => {
     test("tracks task completion within a group", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -490,7 +490,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("tracks failed tasks separately", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -528,7 +528,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("parallel execution summary", () => {
     test("returns accurate summary", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -573,7 +573,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("hasMoreParallelGroups returns correct value", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -603,7 +603,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("disable parallel execution", () => {
     test("disables parallel mode and resets state", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -635,7 +635,7 @@ describe("orchestrator parallel execution", () => {
     });
 
     test("is idempotent when already disabled", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {
@@ -655,7 +655,7 @@ describe("orchestrator parallel execution", () => {
 
   describe("cleanup", () => {
     test("resets all parallel execution state on cleanup", () => {
-      const config: RalphConfig = { agent: "cursor" };
+      const config: RalphConfig = { agent: "grok" };
 
       getOrchestrator().initialize(
         {

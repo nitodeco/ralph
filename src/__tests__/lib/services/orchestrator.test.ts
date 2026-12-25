@@ -270,13 +270,13 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 10,
         },
         createMockCallbacks(),
       );
 
-      expect(orchestrator.getConfig()).toEqual({ agent: "cursor" });
+      expect(orchestrator.getConfig()).toEqual({ agent: "grok" });
     });
 
     test("initializes with parallel execution disabled by default", () => {
@@ -284,7 +284,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -302,7 +302,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 4 },
         },
@@ -321,7 +321,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -345,7 +345,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor", workflowMode: "branches" },
+          config: { agent: "grok", workflowMode: "branches" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -360,7 +360,7 @@ describe("Orchestrator Composition Root", () => {
       orchestrator.initialize(
         {
           config: {
-            agent: "cursor",
+            agent: "grok",
             branchMode: { branchPrefix: "feature", enabled: true },
           },
           iterations: 5,
@@ -379,7 +379,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -393,7 +393,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -409,7 +409,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 2 },
         },
@@ -430,7 +430,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 2 },
         },
@@ -472,7 +472,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 2 },
         },
@@ -496,7 +496,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 3 },
         },
@@ -524,7 +524,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 2 },
         },
@@ -554,7 +554,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 4 },
         },
@@ -581,7 +581,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 10,
         },
         createMockCallbacks(),
@@ -598,7 +598,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 10,
         },
         createMockCallbacks(),
@@ -621,7 +621,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 10,
         },
         createMockCallbacks(),
@@ -640,7 +640,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -656,7 +656,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
           parallelExecution: { enabled: true, maxConcurrentTasks: 4 },
         },
@@ -681,7 +681,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),
@@ -709,7 +709,7 @@ describe("Orchestrator Composition Root", () => {
 
       orchestrator.initialize(
         {
-          config: { agent: "cursor" },
+          config: { agent: "grok" },
           iterations: 5,
         },
         createMockCallbacks(),

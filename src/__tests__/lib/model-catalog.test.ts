@@ -12,8 +12,8 @@ describe("getModelsForAgent", () => {
     clearModelCatalogCache();
   });
 
-  test("returns models from JSON output for cursor", async () => {
-    const result = await getModelsForAgent("cursor", {
+  test("returns models from JSON output for agy", async () => {
+    const result = await getModelsForAgent("agy", {
       commandExecutor: async (commandArguments) => ({
         commandArguments,
         exitCode: 0,
@@ -28,38 +28,8 @@ describe("getModelsForAgent", () => {
     expect(result.catalog?.source).toBe("live");
   });
 
-  test("falls back to later commands when earlier command has no models", async () => {
-    const commandCalls: string[] = [];
-    const result = await getModelsForAgent("cursor", {
-      commandExecutor: async (commandArguments) => {
-        commandCalls.push(commandArguments.join(" "));
-
-        if (commandCalls.length === 1) {
-          return {
-            commandArguments,
-            exitCode: 1,
-            stdout: "",
-            stderr: "unknown command",
-          };
-        }
-
-        return {
-          commandArguments,
-          exitCode: 0,
-          stdout: "gpt-5-codex\n",
-          stderr: "",
-        };
-      },
-      forceRefresh: true,
-    });
-
-    expect(result.success).toBe(true);
-    expect(result.catalog?.models).toEqual(["gpt-5-codex"]);
-    expect(commandCalls.length).toBeGreaterThanOrEqual(2);
-  });
-
   test("returns helpful error when no commands yield models", async () => {
-    const result = await getModelsForAgent("cursor", {
+    const result = await getModelsForAgent("grok", {
       commandExecutor: async (commandArguments) => ({
         commandArguments,
         exitCode: 1,
@@ -70,12 +40,12 @@ describe("getModelsForAgent", () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain("Unable to discover models for cursor");
-    expect(result.error).toContain("agent models");
+    expect(result.error).toContain("Unable to discover models for grok");
+    expect(result.error).toContain("grok models");
   });
 
   test("does not treat plain product names as model ids", async () => {
-    const result = await getModelsForAgent("cursor", {
+    const result = await getModelsForAgent("agy", {
       commandExecutor: async (commandArguments) => ({
         commandArguments,
         exitCode: 0,
@@ -195,8 +165,47 @@ describe("getModelsForAgent", () => {
     expect(result.catalog?.source).toBe("live");
   });
 
+  test("parses the Grok Build model list with the default model first", async () => {
+    const result = await getModelsForAgent("grok", {
+      commandExecutor: async (commandArguments) => ({
+        commandArguments,
+        exitCode: 0,
+        stdout: [
+          "You are logged in with cursor.com.",
+          "",
+          "Default model: grok-4.7",
+          "",
+          "Available models:",
+          "  - default",
+          "  - composer-2.5",
+          "  * grok-4.7 (default)",
+          "  - claude-opus-5-5",
+        ].join("\n"),
+        stderr: "",
+      }),
+      forceRefresh: true,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.catalog?.models).toEqual(["grok-4.7", "composer-2.5", "claude-opus-5-5"]);
+  });
+
+  test("resolves the Grok Build default model as the current model", async () => {
+    await getModelsForAgent("grok", {
+      commandExecutor: async (commandArguments) => ({
+        commandArguments,
+        exitCode: 0,
+        stdout: "  - composer-2.5\n  * grok-4.7 (default)\n",
+        stderr: "",
+      }),
+      forceRefresh: true,
+    });
+
+    expect(await getCurrentModelFromAgent("grok")).toBe("grok-4.7");
+  });
+
   test("parses clean model ids from noisy text output", async () => {
-    const result = await getModelsForAgent("cursor", {
+    const result = await getModelsForAgent("agy", {
       commandExecutor: async (commandArguments) => ({
         commandArguments,
         exitCode: 0,

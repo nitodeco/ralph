@@ -48,7 +48,7 @@ const ERROR_SUGGESTIONS: Record<ErrorCode, string> = {
   [ErrorCode.CONFIG_VALIDATION_FAILED]:
     "Review the validation errors above and fix the invalid fields in your config file.",
   [ErrorCode.CONFIG_MISSING_AGENT]:
-    "Add an 'agent' field to your config. Valid options: 'cursor' or 'claude'.",
+    "Add an 'agent' field to your config. Valid options: 'grok', 'claude', 'codex', 'agy', 'opencode', or 't3'.",
 
   [ErrorCode.PRD_NOT_FOUND]:
     "Run 'ralph init' to create a PRD file, or create .ralph/prd.json manually.",
@@ -60,7 +60,7 @@ const ERROR_SUGGESTIONS: Record<ErrorCode, string> = {
   [ErrorCode.INVALID_INPUT]: "Check the input value and try again.",
 
   [ErrorCode.AGENT_NOT_FOUND]:
-    "Ensure the agent CLI is installed. For Cursor: install the Cursor agent. For Claude: run 'npm install -g @anthropic-ai/claude-code'.",
+    "Ensure the agent CLI is installed. For Grok Build: install the 'grok' CLI. For Claude: run 'npm install -g @anthropic-ai/claude-code'.",
   [ErrorCode.AGENT_NOT_EXECUTABLE]:
     "Check file permissions for the agent executable. Try reinstalling the agent CLI.",
   [ErrorCode.AGENT_TIMEOUT]:

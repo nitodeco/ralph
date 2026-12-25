@@ -176,7 +176,7 @@ An iteration is a single execution of your AI agent working on one task. Each it
                     ↓
 ┌─────────────────────────────────────────────────┐
 │ 2. Spawn AI Agent                               │
-│    • Launch agent process (cursor/claude/...)   │
+│    • Launch agent process (grok/claude/...)   │
 │    • Pass task and context                      │
 │    • Start monitoring                           │
 └─────────────────────────────────────────────────┘
