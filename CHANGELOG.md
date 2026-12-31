@@ -1,5 +1,25 @@
 # ralph
 
+## 0.17.0
+
+### Minor Changes
+
+- bd9c93a: Add Antigravity (`agy`) as an agent provider, including setup wizard selection, stream-json output parsing, and model discovery via `agy models`.
+- 517e9d1: Rename the Cursor agent provider to Grok Build (`"agent": "grok"`), which runs the official `grok` CLI headlessly. Existing configs with `"agent": "cursor"` keep working: `cursor` is accepted as an alias and migrated to `grok` when the config is loaded.
+- f33ebce: Add OpenCode (`opencode`) as an agent provider, with JSON event streaming, provider-qualified model discovery via `opencode models`, and setup wizard support.
+- 98cb6c4: Add T3 Code (`t3`) as an agent provider. Each iteration runs as a T3 Code thread through `t3 thread start --wait --json`, with `<provider>/<model>` models mapped to `--provider` and `--model`.
+
+### Patch Changes
+
+- fe841ed: Update development dependencies (oxfmt, oxlint, knip, lefthook, @types/react, react-devtools-core) to their latest patch and minor versions.
+- eea8780: Update dependencies (`zustand` 5.1.0 -> 5.1.1) and development dependencies (`@types/bun`, `knip`, `oxfmt`, `oxlint`) to their latest patch and minor versions.
+- b24ba25: Update devDependencies: oxfmt (0.84.0 -> 0.85.0) and oxlint (1.99.0 -> 1.100.0).
+- 8f5be8b: Update devDependencies: knip (6.58.0 -> 6.59.0).
+- fbeef0a: Declare direct `chalk` dependency, remove dead code and unused exports flagged by Knip, and enforce `knip` in CI.
+- 4ffaefe: Security patches
+- eeaae22: Upgrade `ink` from 7.1.1 to 8.0.0 and migrate terminal dimension hooks/layouts to `useWindowSize()`.
+- f91a097: Upgrade `typescript` from 6.0.3 to 7.1.2 (native Go compiler).
+
 ## 0.16.4
 
 ### Patch Changes
